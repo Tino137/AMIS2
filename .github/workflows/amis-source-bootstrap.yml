@@ -31,6 +31,8 @@ jobs:
           unzip -q AMIS_Phase2_Implementation.zip -d .amis-bootstrap
           test -f .amis-bootstrap/AMIS_Phase1/pyproject.toml
           test -d .amis-bootstrap/AMIS_Phase1/src/amis
+          # Keep workflow files under explicit GitHub API control; the app token cannot push workflow changes.
+          rm -rf .amis-bootstrap/AMIS_Phase1/.github
           cp -a .amis-bootstrap/AMIS_Phase1/. .
           find . -type d -name __pycache__ -prune -exec rm -rf {} +
           find . -type f -name "*.pyc" -delete
