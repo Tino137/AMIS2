@@ -14,6 +14,7 @@ from .schemas import DecisionResponse, OpportunityCreate, OpportunityResponse
 from .service import OpportunityService
 from .market_models import DiscoveryCandidate, MarketObservation
 from .market_schemas import (
+    AssetClass,
     DiscoveryResponse,
     FeatureResponse,
     ObservationBatch,
@@ -153,7 +154,7 @@ def ingest_market_observations(payload: ObservationBatch) -> ObservationIngestRe
 )
 def market_features(
     symbol: str,
-    asset_class: str = Query(..., min_length=3, max_length=20),
+    asset_class: AssetClass = Query(...),
     venue: str = Query(default="UNKNOWN", min_length=1, max_length=80),
     timeframe: str = Query(default="1d", pattern=r"^(1m|5m|15m|30m|1h|4h|1d|1w|1mo)$"),
 ) -> FeatureResponse:
