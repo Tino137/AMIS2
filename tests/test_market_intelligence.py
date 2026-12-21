@@ -41,7 +41,7 @@ def bars(symbol: str = "TEST-USD", count: int = 8) -> list[dict[str, object]]:
 def test_market_ingest_features_and_discovery_workflow() -> None:
     with TestClient(app) as client:
         response = client.post(
-            "/v1/market/observations", json={"observations": bars()}, headers=API_HEADERS
+            "/v1/market/observations", json={"observations": bars(count=20)}, headers=API_HEADERS
         )
         assert response.status_code == 200, response.text
         assert response.json()["accepted"] == 20
