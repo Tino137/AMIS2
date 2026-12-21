@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
@@ -49,13 +50,16 @@ def discover_candidates(
         score = min(Decimal("1"), score + Decimal("0.1"))
     score = score.quantize(Decimal("0.000001"))
     decision = "CANDIDATE" if score >= Decimal("0.60") and quality >= min_quality else "NO_ACTION"
+    last_observed_at = features["last_observed_at"]
+    if not isinstance(last_observed_at, datetime):
+        raise TypeError("last_observed_at must be a datetime")
     evidence: dict[str, Any] = {
         "return_5": str(ret),
         "volume_change": None if volume_change is None else str(volume_change),
         "trend": features["trend"],
         "regime": features["regime"],
         "data_quality_score": str(quality),
-        "last_observed_at": features["last_observed_at"].isoformat(),
+        "last_observed_at": last_observed_at.isoformat(),
         "execution_enabled": False,
     }
     fingerprint = hashlib.sha256(
