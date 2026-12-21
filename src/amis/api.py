@@ -190,9 +190,17 @@ def run_discovery(
     venue: str = Query(default="UNKNOWN", min_length=1, max_length=80),
     timeframe: str = Query(default="1d", pattern=r"^(1m|5m|15m|30m|1h|4h|1d|1w|1mo)$"),
 ) -> list[DiscoveryResponse]:
+    risk_config = load_risk_config()
     with session_scope() as session:
         candidates = discover_candidates(
-            session, symbol, asset_class=asset_class, venue=venue, timeframe=timeframe
+            session,
+            symbol,
+            asset_class=asset_class,
+            venue=venue,
+            timeframe=timeframe,
+            target_annualized_volatility=risk_config.target_annualized_volatility,
+            min_volatility_scale=risk_config.min_volatility_scale,
+            max_position_exposure_fraction=risk_config.max_single_allocation_fraction,
         )
         return [DiscoveryResponse.model_validate(item) for item in candidates]
 
