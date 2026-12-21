@@ -4,6 +4,8 @@ import pytest
 
 from amis.portfolio_risk import (
     allocate_budget,
+    allocate_capital,
+    allocate_portfolio_risk_budget,
     drawdown_statistics,
     kelly_fraction,
     simulate_risk_of_ruin,
@@ -113,3 +115,25 @@ def test_risk_of_ruin_rejects_full_equity_risk() -> None:
             win_loss_ratio=Decimal("1.5"),
             risk_fraction=Decimal("1"),
         )
+
+
+def test_capital_allocation_preserves_reserve_and_caps_each_name() -> None:
+    allocation = allocate_capital(
+        equity=Decimal("100000"),
+        reserve_fraction=Decimal("0.20"),
+        weights={"A": Decimal("0.60"), "B": Decimal("0.30"), "C": Decimal("0.10")},
+        max_single_allocation_fraction=Decimal("0.20"),
+    )
+    assert sum(allocation.values(), Decimal("0")) <= Decimal("80000")
+    assert max(allocation.values()) <= Decimal("20000")
+
+
+def test_portfolio_risk_budget_caps_single_trade_and_total_risk() -> None:
+    allocation = allocate_portfolio_risk_budget(
+        equity=Decimal("100000"),
+        weights={"A": Decimal("0.50"), "B": Decimal("0.30"), "C": Decimal("0.20")},
+        max_portfolio_risk_fraction=Decimal("0.10"),
+        max_single_risk_fraction=Decimal("0.02"),
+    )
+    assert sum(allocation.values(), Decimal("0")) == Decimal("6000.00000000")
+    assert max(allocation.values()) <= Decimal("2000.00000000")
