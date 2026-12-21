@@ -275,3 +275,40 @@ def simulate_risk_of_ruin(
         trades_per_simulation=trades_per_simulation,
         seed=seed,
     )
+
+
+
+def allocate_capital(
+    *,
+    equity: Decimal,
+    reserve_fraction: Decimal,
+    weights: dict[str, Decimal],
+    max_single_allocation_fraction: Decimal,
+) -> dict[str, Decimal]:
+    if equity <= ZERO:
+        raise ValueError("equity must be positive")
+    if not ZERO <= reserve_fraction < ONE:
+        raise ValueError("reserve_fraction must be in [0, 1)")
+    if not ZERO < max_single_allocation_fraction <= ONE:
+        raise ValueError("max_single_allocation_fraction must be in (0, 1]")
+    investable = equity * (ONE - reserve_fraction)
+    single_cap = equity * max_single_allocation_fraction
+    return allocate_budget(investable, weights, single_cap)
+
+
+def allocate_portfolio_risk_budget(
+    *,
+    equity: Decimal,
+    weights: dict[str, Decimal],
+    max_portfolio_risk_fraction: Decimal,
+    max_single_risk_fraction: Decimal,
+) -> dict[str, Decimal]:
+    if equity <= ZERO:
+        raise ValueError("equity must be positive")
+    if not ZERO < max_single_risk_fraction <= max_portfolio_risk_fraction <= ONE:
+        raise ValueError("risk fractions must satisfy 0 < single <= portfolio <= 1")
+    return allocate_budget(
+        equity * max_portfolio_risk_fraction,
+        weights,
+        equity * max_single_risk_fraction,
+    )
