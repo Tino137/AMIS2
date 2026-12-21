@@ -145,6 +145,8 @@ def test_csv_provider_reads_real_csv(tmp_path) -> None:
     assert len(records) == 1
     assert records[0].symbol == "CSV-USD"
     assert records[0].close == Decimal("11")
+    assert records[0].asset_class == "equity"
+    assert records[0].volume_type == "shares"
 
 
 def test_csv_provider_rejects_missing_columns(tmp_path) -> None:
@@ -178,3 +180,73 @@ def test_rest_provider_rejects_invalid_response_record(monkeypatch) -> None:
     provider = JsonRestMarketDataProvider("https://feed.example.test/ohlcv")
     with pytest.raises(ValueError, match="invalid OHLCV"):
         provider.fetch("TEST-USD")
+
+
+
+def test_forex_without_centralized_volume_is_not_penalized() -> None:
+    from amis.market_quality import assess_observation
+    from amis.market_schemas import ObservationInput
+
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    item = ObservationInput(
+        source="fx-test",
+        asset_class="forex",
+        venue="OTC",
+        symbol="EUR/USD",
+        timeframe="1h",
+        quote_currency="USD",
+        volume_type="none",
+        observed_at=now,
+        open="1.08",
+        high="1.09",
+        low="1.07",
+        close="1.085",
+        volume="0",
+    )
+    quality = assess_observation(item, now=now)
+    assert quality.score == Decimal("1.000000")
+    assert "zero_volume" not in quality.flags
+
+
+def test_forex_rejects_equity_share_volume_semantics() -> None:
+    import pytest
+    from amis.market_schemas import ObservationInput
+
+    with pytest.raises(ValueError, match="forex volume_type"):
+        ObservationInput(
+            source="fx-test",
+            asset_class="forex",
+            venue="OTC",
+            symbol="EUR/USD",
+            timeframe="1h",
+            quote_currency="USD",
+            volume_type="shares",
+            observed_at=datetime.now(timezone.utc),
+            open="1.08",
+            high="1.09",
+            low="1.07",
+            close="1.085",
+            volume="100",
+        )
+
+
+def test_futures_require_expiry_and_contract_multiplier() -> None:
+    import pytest
+    from amis.market_schemas import ObservationInput
+
+    with pytest.raises(ValueError, match="expiry_date and contract_multiplier"):
+        ObservationInput(
+            source="futures-test",
+            asset_class="future",
+            venue="CME",
+            symbol="ESH27",
+            timeframe="1m",
+            quote_currency="USD",
+            volume_type="contracts",
+            observed_at=datetime.now(timezone.utc),
+            open="6000",
+            high="6001",
+            low="5999",
+            close="6000.5",
+            volume="100",
+        )
