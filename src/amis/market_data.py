@@ -111,11 +111,11 @@ class JsonRestMarketDataProvider:
         token: str | None = None,
         name: str = "rest",
         timeout_seconds: float = 5.0,
-        asset_class: str = "equity",
+        asset_class: AssetClass = "equity",
         venue: str = "UNKNOWN",
         timeframe: str = "1d",
         quote_currency: str | None = "USD",
-        volume_type: str | None = None,
+        volume_type: VolumeType | None = None,
     ) -> None:
         if not endpoint.lower().startswith("https://"):
             raise ValueError("market data endpoint must use HTTPS")
