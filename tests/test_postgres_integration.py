@@ -35,6 +35,10 @@ def test_postgres_schema_ingestion_idempotency_and_discovery() -> None:
     try:
         table_names = set(inspect(engine).get_table_names())
         assert {"alembic_version", "market_observations", "discovery_candidates"} <= table_names
+        observation_columns = {item["name"] for item in inspect(engine).get_columns("market_observations")}
+        assert {"asset_class", "venue", "timeframe", "quote_currency", "volume_type", "expiry_date", "contract_multiplier"} <= observation_columns
+        candidate_columns = {item["name"] for item in inspect(engine).get_columns("discovery_candidates")}
+        assert {"asset_class", "venue", "timeframe"} <= candidate_columns
 
         now = datetime.now(timezone.utc).replace(microsecond=0)
         observations = []
@@ -43,7 +47,12 @@ def test_postgres_schema_ingestion_idempotency_and_discovery() -> None:
             observations.append(
                 ObservationInput(
                     source="postgres-integration-test",
+                    asset_class="equity",
+                    venue="TEST",
                     symbol=symbol,
+                    timeframe="5m",
+                    quote_currency="USD",
+                    volume_type="shares",
                     observed_at=now - timedelta(minutes=(8 - index) * 5),
                     open=close,
                     high=close + Decimal("1"),
@@ -64,7 +73,7 @@ def test_postgres_schema_ingestion_idempotency_and_discovery() -> None:
             )
             assert duplicate_result.accepted == 0
             assert duplicate_result.duplicates == 8
-            candidates = discover_candidates(session, symbol)
+            candidates = discover_candidates(session, symbol, asset_class="equity", venue="TEST", timeframe="5m")
             assert candidates
             assert candidates[0].evidence["execution_enabled"] is False
             assert (

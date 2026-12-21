@@ -21,7 +21,12 @@ def bars(symbol: str = "TEST-USD", count: int = 8) -> list[dict[str, object]]:
         result.append(
             {
                 "source": "unit-test",
+                "asset_class": "equity",
+                "venue": "TEST",
                 "symbol": symbol,
+                "timeframe": "5m",
+                "quote_currency": "USD",
+                "volume_type": "shares",
                 "observed_at": (now - timedelta(minutes=(count - index) * 5)).isoformat(),
                 "open": str(price),
                 "high": str(price + Decimal("1")),
@@ -40,19 +45,25 @@ def test_market_ingest_features_and_discovery_workflow() -> None:
         )
         assert response.status_code == 200, response.text
         assert response.json()["accepted"] == 8
-        features = client.get("/v1/market/TEST-USD/features", headers=API_HEADERS)
+        features = client.get("/v1/market/TEST-USD/features?asset_class=equity&venue=TEST&timeframe=5m", headers=API_HEADERS)
         assert features.status_code == 200, features.text
+        assert features.json()["asset_class"] == "equity"
+        assert features.json()["venue"] == "TEST"
+        assert features.json()["timeframe"] == "5m"
         assert features.json()["trend"] == "uptrend"
         assert features.json()["regime"] == "trending"
         assert Decimal(features.json()["return_5"]) > Decimal("0")
-        discovery = client.post("/v1/discovery/TEST-USD", headers=API_HEADERS)
+        discovery = client.post("/v1/discovery/TEST-USD?asset_class=equity&venue=TEST&timeframe=5m", headers=API_HEADERS)
         assert discovery.status_code == 200, discovery.text
         assert len(discovery.json()) == 1
         candidate = discovery.json()[0]
+        assert candidate["asset_class"] == "equity"
+        assert candidate["venue"] == "TEST"
+        assert candidate["timeframe"] == "5m"
         assert candidate["direction"] == "LONG"
         assert candidate["decision"] in {"CANDIDATE", "NO_ACTION"}
         assert candidate["evidence"]["execution_enabled"] is False
-        repeated = client.post("/v1/discovery/TEST-USD", headers=API_HEADERS)
+        repeated = client.post("/v1/discovery/TEST-USD?asset_class=equity&venue=TEST&timeframe=5m", headers=API_HEADERS)
         assert repeated.status_code == 200
         assert repeated.json()[0]["id"] == candidate["id"]
 
@@ -116,7 +127,7 @@ def test_bad_ohlc_is_rejected() -> None:
 
 def test_features_not_found_is_404() -> None:
     with TestClient(app) as client:
-        response = client.get("/v1/market/UNKNOWN/features", headers=API_HEADERS)
+        response = client.get("/v1/market/UNKNOWN/features?asset_class=equity&venue=TEST&timeframe=5m", headers=API_HEADERS)
     assert response.status_code == 404
 
 
@@ -125,7 +136,7 @@ def test_provider_requires_https() -> None:
     import pytest
 
     with pytest.raises(ValueError, match="HTTPS"):
-        JsonRestMarketDataProvider("http://example.invalid/data")
+        JsonRestMarketDataProvider("http://example.invalid/data", asset_class="equity")
 
 
 def test_csv_provider_reads_real_csv(tmp_path) -> None:
@@ -136,10 +147,12 @@ def test_csv_provider_reads_real_csv(tmp_path) -> None:
         "timestamp,symbol,open,high,low,close,volume\n2026-10-08T06:00:00Z,CSV-USD,10,12,9,11,20\n",
         encoding="utf-8",
     )
-    records = CsvMarketDataProvider(csv_path).fetch("CSV-USD")
+    records = CsvMarketDataProvider(csv_path, asset_class="equity", quote_currency="USD").fetch("CSV-USD")
     assert len(records) == 1
     assert records[0].symbol == "CSV-USD"
     assert records[0].close == Decimal("11")
+    assert records[0].asset_class == "equity"
+    assert records[0].volume_type == "shares"
 
 
 def test_csv_provider_rejects_missing_columns(tmp_path) -> None:
@@ -149,7 +162,7 @@ def test_csv_provider_rejects_missing_columns(tmp_path) -> None:
     csv_path = tmp_path / "invalid.csv"
     csv_path.write_text("timestamp,symbol,close\n", encoding="utf-8")
     with pytest.raises(ValueError, match="must contain"):
-        CsvMarketDataProvider(csv_path).fetch("CSV-USD")
+        CsvMarketDataProvider(csv_path, asset_class="equity", quote_currency="USD").fetch("CSV-USD")
 
 
 def test_rest_provider_rejects_invalid_response_record(monkeypatch) -> None:
@@ -170,6 +183,93 @@ def test_rest_provider_rejects_invalid_response_record(monkeypatch) -> None:
             return json.dumps([{"timestamp": "2026-10-08T06:00:00Z", "close": "1"}]).encode()
 
     monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: FakeResponse())
-    provider = JsonRestMarketDataProvider("https://feed.example.test/ohlcv")
+    provider = JsonRestMarketDataProvider("https://feed.example.test/ohlcv", asset_class="equity", quote_currency="USD")
     with pytest.raises(ValueError, match="invalid OHLCV"):
         provider.fetch("TEST-USD")
+
+
+
+def test_forex_without_centralized_volume_is_not_penalized() -> None:
+    from amis.market_quality import assess_observation
+    from amis.market_schemas import ObservationInput
+
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    item = ObservationInput(
+        source="fx-test",
+        asset_class="forex",
+        venue="OTC",
+        symbol="EUR/USD",
+        timeframe="1h",
+        quote_currency="USD",
+        volume_type="none",
+        observed_at=now,
+        open="1.08",
+        high="1.09",
+        low="1.07",
+        close="1.085",
+        volume="0",
+    )
+    quality = assess_observation(item, now=now)
+    assert quality.score == Decimal("1.000000")
+    assert "zero_volume" not in quality.flags
+
+
+def test_forex_rejects_equity_share_volume_semantics() -> None:
+    import pytest
+    from amis.market_schemas import ObservationInput
+
+    with pytest.raises(ValueError, match="forex volume_type"):
+        ObservationInput(
+            source="fx-test",
+            asset_class="forex",
+            venue="OTC",
+            symbol="EUR/USD",
+            timeframe="1h",
+            quote_currency="USD",
+            volume_type="shares",
+            observed_at=datetime.now(timezone.utc),
+            open="1.08",
+            high="1.09",
+            low="1.07",
+            close="1.085",
+            volume="100",
+        )
+
+
+def test_futures_require_expiry_and_contract_multiplier() -> None:
+    import pytest
+    from amis.market_schemas import ObservationInput
+
+    with pytest.raises(ValueError, match="expiry_date and contract_multiplier"):
+        ObservationInput(
+            source="futures-test",
+            asset_class="future",
+            venue="CME",
+            symbol="ESH27",
+            timeframe="1m",
+            quote_currency="USD",
+            volume_type="contracts",
+            observed_at=datetime.now(timezone.utc),
+            open="6000",
+            high="6001",
+            low="5999",
+            close="6000.5",
+            volume="100",
+        )
+
+
+def test_asset_class_is_part_of_market_observation_identity() -> None:
+    equity = bars(symbol="SHARED-SYMBOL", count=1)[0]
+    forex = dict(equity)
+    forex["asset_class"] = "forex"
+    forex["volume_type"] = "none"
+    forex["volume"] = "0"
+    with TestClient(app) as client:
+        response = client.post(
+            "/v1/market/observations",
+            json={"observations": [equity, forex]},
+            headers=API_HEADERS,
+        )
+    assert response.status_code == 200, response.text
+    assert response.json()["accepted"] == 2
+    assert response.json()["duplicates"] == 0

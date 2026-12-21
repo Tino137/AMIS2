@@ -1,10 +1,20 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import DateTime, Index, JSON, Numeric, String, UniqueConstraint, func
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    Index,
+    JSON,
+    Numeric,
+    String,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db_base import Base
@@ -14,14 +24,45 @@ class MarketObservation(Base):
     __tablename__ = "market_observations"
     __table_args__ = (
         UniqueConstraint(
-            "source", "symbol", "observed_at", name="uq_observation_source_symbol_time"
+            "source",
+            "asset_class",
+            "venue",
+            "symbol",
+            "timeframe",
+            "observed_at",
+            name="uq_observation_market_key",
         ),
-        Index("ix_observation_symbol_time", "symbol", "observed_at"),
+        Index(
+            "ix_observation_asset_symbol_time",
+            "asset_class",
+            "symbol",
+            "timeframe",
+            "observed_at",
+        ),
+        CheckConstraint(
+            "asset_class IN ('equity','forex','crypto','future','etf','index','commodity','unknown')",
+            name="ck_observation_asset_class",
+        ),
+        CheckConstraint(
+            "volume_type IN ('shares','contracts','base','quote','tick','none','units','unknown')",
+            name="ck_observation_volume_type",
+        ),
+        CheckConstraint(
+            "contract_multiplier IS NULL OR contract_multiplier > 0",
+            name="ck_observation_contract_multiplier",
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     source: Mapped[str] = mapped_column(String(120), nullable=False)
+    asset_class: Mapped[str] = mapped_column(String(20), nullable=False, default="unknown")
+    venue: Mapped[str] = mapped_column(String(80), nullable=False, default="UNKNOWN")
     symbol: Mapped[str] = mapped_column(String(80), nullable=False)
+    timeframe: Mapped[str] = mapped_column(String(12), nullable=False, default="1d")
+    quote_currency: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    volume_type: Mapped[str] = mapped_column(String(16), nullable=False, default="unknown")
+    expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    contract_multiplier: Mapped[Decimal | None] = mapped_column(Numeric(20, 8), nullable=True)
     observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     open: Mapped[Decimal] = mapped_column(Numeric(24, 10), nullable=False)
     high: Mapped[Decimal] = mapped_column(Numeric(24, 10), nullable=False)
@@ -47,7 +88,10 @@ class DiscoveryCandidate(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    asset_class: Mapped[str] = mapped_column(String(20), nullable=False, default="unknown")
+    venue: Mapped[str] = mapped_column(String(80), nullable=False, default="UNKNOWN")
     symbol: Mapped[str] = mapped_column(String(80), nullable=False)
+    timeframe: Mapped[str] = mapped_column(String(12), nullable=False, default="1d")
     strategy_id: Mapped[str] = mapped_column(String(80), nullable=False)
     direction: Mapped[str] = mapped_column(String(12), nullable=False)
     regime: Mapped[str] = mapped_column(String(40), nullable=False)

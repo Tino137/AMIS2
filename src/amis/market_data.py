@@ -5,14 +5,24 @@ import json
 import logging
 import urllib.error
 import urllib.request
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
-from .market_schemas import ObservationInput
+from .market_schemas import AssetClass, ObservationInput, VolumeType
 
 logger = logging.getLogger(__name__)
+
+_DEFAULT_VOLUME_TYPE: dict[AssetClass, VolumeType] = {
+    "equity": "shares",
+    "etf": "shares",
+    "forex": "tick",
+    "crypto": "base",
+    "future": "contracts",
+    "index": "none",
+    "commodity": "units",
+}
 
 
 class MarketDataProvider(Protocol):
@@ -24,11 +34,25 @@ class MarketDataProvider(Protocol):
 
 
 class CsvMarketDataProvider:
-    """Reads real OHLCV records from a local CSV with the documented column names."""
+    """Reads OHLCV rows and optional instrument dimensions from a local CSV."""
 
-    def __init__(self, path: str | Path, name: str = "csv") -> None:
+    def __init__(
+        self,
+        path: str | Path,
+        asset_class: AssetClass,
+        name: str = "csv",
+        venue: str = "UNKNOWN",
+        timeframe: str = "1d",
+        quote_currency: str | None = None,
+        volume_type: VolumeType | None = None,
+    ) -> None:
         self.path = Path(path)
         self.name = name
+        self.asset_class = asset_class
+        self.venue = venue
+        self.timeframe = timeframe
+        self.quote_currency = quote_currency
+        self.volume_type = volume_type or _DEFAULT_VOLUME_TYPE[asset_class]
 
     def fetch(self, symbol: str) -> list[ObservationInput]:
         if not self.path.is_file():
@@ -43,10 +67,26 @@ class CsvMarketDataProvider:
                 if row["symbol"].strip() != symbol:
                     continue
                 try:
+                    asset_class = cast(AssetClass, (row.get("asset_class") or self.asset_class).strip().lower())
+                    venue = (row.get("venue") or self.venue).strip().upper()
+                    timeframe = (row.get("timeframe") or self.timeframe).strip()
+                    volume_type = cast(VolumeType, (row.get("volume_type") or self.volume_type).strip().lower())
+                    quote_currency = (
+                        row.get("quote_currency") or self.quote_currency
+                    )
+                    expiry_raw = row.get("expiry_date")
+                    multiplier_raw = row.get("contract_multiplier")
                     records.append(
                         ObservationInput(
                             source=self.name,
+                            asset_class=asset_class,
+                            venue=venue,
                             symbol=symbol,
+                            timeframe=timeframe,
+                            quote_currency=quote_currency,
+                            volume_type=volume_type,
+                            expiry_date=date.fromisoformat(expiry_raw) if expiry_raw else None,
+                            contract_multiplier=Decimal(multiplier_raw) if multiplier_raw else None,
                             observed_at=datetime.fromisoformat(
                                 row["timestamp"].replace("Z", "+00:00")
                             ),
@@ -68,28 +108,36 @@ class JsonRestMarketDataProvider:
     def __init__(
         self,
         endpoint: str,
+        asset_class: AssetClass,
         token: str | None = None,
         name: str = "rest",
         timeout_seconds: float = 5.0,
+        venue: str = "UNKNOWN",
+        timeframe: str = "1d",
+        quote_currency: str | None = None,
+        volume_type: VolumeType | None = None,
     ) -> None:
         if not endpoint.lower().startswith("https://"):
             raise ValueError("market data endpoint must use HTTPS")
         if not 0 < timeout_seconds <= 30:
             raise ValueError("timeout_seconds must be in (0, 30]")
-        self.endpoint, self.token, self.name, self.timeout_seconds = (
-            endpoint,
-            token,
-            name,
-            timeout_seconds,
-        )
+        if asset_class not in _DEFAULT_VOLUME_TYPE:
+            raise ValueError("unsupported asset_class")
+        self.endpoint = endpoint
+        self.token = token
+        self.name = name
+        self.timeout_seconds = timeout_seconds
+        self.asset_class = asset_class
+        self.venue = venue
+        self.timeframe = timeframe
+        self.quote_currency = quote_currency
+        self.volume_type = volume_type or _DEFAULT_VOLUME_TYPE[asset_class]
 
     def fetch(self, symbol: str) -> list[ObservationInput]:
         from urllib.parse import urlencode
 
-        url = (
-            f"{self.endpoint}{'&' if '?' in self.endpoint else '?'}{urlencode({'symbol': symbol})}"
-        )
-        headers = {"Accept": "application/json", "User-Agent": "AMIS/0.2"}
+        url = f"{self.endpoint}{'&' if '?' in self.endpoint else '?'}{urlencode({'symbol': symbol})}"
+        headers = {"Accept": "application/json", "User-Agent": "AMIS/0.3"}
         if self.token:
             headers["Authorization"] = f"Bearer {self.token}"
         request = urllib.request.Request(url, headers=headers, method="GET")
@@ -112,10 +160,21 @@ class JsonRestMarketDataProvider:
             if not isinstance(item, dict):
                 raise ValueError(f"provider returned a non-object record at index {index}")
             try:
+                expiry_raw = item.get("expiry_date")
+                multiplier_raw = item.get("contract_multiplier")
                 results.append(
                     ObservationInput(
                         source=self.name,
+                        asset_class=cast(AssetClass, item.get("asset_class", self.asset_class)),
+                        venue=item.get("venue", self.venue),
                         symbol=symbol,
+                        timeframe=item.get("timeframe", self.timeframe),
+                        quote_currency=item.get("quote_currency", self.quote_currency),
+                        volume_type=cast(VolumeType, item.get("volume_type", self.volume_type)),
+                        expiry_date=date.fromisoformat(expiry_raw) if expiry_raw else None,
+                        contract_multiplier=(
+                            Decimal(str(multiplier_raw)) if multiplier_raw is not None else None
+                        ),
                         observed_at=item["timestamp"],
                         open=item["open"],
                         high=item["high"],
@@ -124,8 +183,6 @@ class JsonRestMarketDataProvider:
                         volume=item["volume"],
                     )
                 )
-            except (KeyError, ValueError, TypeError) as exc:
-                raise ValueError(
-                    f"provider returned an invalid OHLCV record at index {index}"
-                ) from exc
+            except (KeyError, ValueError, TypeError, InvalidOperation) as exc:
+                raise ValueError(f"provider returned an invalid OHLCV record at index {index}") from exc
         return results

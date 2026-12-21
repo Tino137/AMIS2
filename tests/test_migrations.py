@@ -22,7 +22,7 @@ def test_migration_head_is_defined() -> None:
         check=False,
     )
     assert result.returncode == 0
-    assert "0002_market_intelligence" in result.stdout
+    assert "0003_multi_asset_market_data" in result.stdout
 
 
 def test_migration_upgrade_and_current() -> None:
@@ -47,7 +47,7 @@ def test_migration_upgrade_and_current() -> None:
         check=False,
     )
     assert current.returncode == 0
-    assert "0002_market_intelligence" in current.stdout
+    assert "0003_multi_asset_market_data" in current.stdout
     db.unlink(missing_ok=True)
 
 
