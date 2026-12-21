@@ -42,7 +42,7 @@ def test_postgres_schema_ingestion_idempotency_and_discovery() -> None:
 
         now = datetime.now(timezone.utc).replace(microsecond=0)
         observations = []
-        for index in range(8):
+        for index in range(20):
             close = Decimal("100") + Decimal(index * 3)
             observations.append(
                 ObservationInput(
@@ -53,7 +53,7 @@ def test_postgres_schema_ingestion_idempotency_and_discovery() -> None:
                     timeframe="5m",
                     quote_currency="USD",
                     volume_type="shares",
-                    observed_at=now - timedelta(minutes=(8 - index) * 5),
+                    observed_at=now - timedelta(minutes=(20 - index) * 5),
                     open=close,
                     high=close + Decimal("1"),
                     low=close - Decimal("1"),
@@ -64,7 +64,7 @@ def test_postgres_schema_ingestion_idempotency_and_discovery() -> None:
 
         with session_factory() as session:
             result = ingest_observations(session, ObservationBatch(observations=observations))
-            assert result.accepted == 8
+            assert result.accepted == 20
             assert result.duplicates == 0
 
         with session_factory() as session:
@@ -72,10 +72,11 @@ def test_postgres_schema_ingestion_idempotency_and_discovery() -> None:
                 session, ObservationBatch(observations=observations)
             )
             assert duplicate_result.accepted == 0
-            assert duplicate_result.duplicates == 8
+            assert duplicate_result.duplicates == 20
             candidates = discover_candidates(session, symbol, asset_class="equity", venue="TEST", timeframe="5m")
             assert candidates
             assert candidates[0].evidence["execution_enabled"] is False
+            assert candidates[0].evidence["trade_plan"]["invalidation_rule"]
             assert (
                 session.scalar(
                     select(MarketObservation.id).where(MarketObservation.symbol == symbol)
