@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import Decimal
 from datetime import datetime, timezone
+from decimal import Decimal
 
 from .market_schemas import ObservationInput
 
@@ -18,7 +18,7 @@ def assess_observation(
 ) -> QualityResult:
     now = now or datetime.now(timezone.utc)
     flags: list[str] = []
-    if item.volume == 0:
+    if item.volume == 0 and item.volume_type != "none":
         flags.append("zero_volume")
     if item.observed_at > now:
         flags.append("future_timestamp")
