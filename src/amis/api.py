@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response, status
@@ -27,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(application: FastAPI):
+async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     configure_logging(settings.log_level)
     if settings.environment != "production":
@@ -74,7 +75,7 @@ def create_opportunity(
         opportunity, replayed = service.create(session, payload, idempotency_key)
         if replayed:
             response.status_code = status.HTTP_200_OK
-        return opportunity
+        return OpportunityResponse.model_validate(opportunity)
 
 
 @app.get(
@@ -90,7 +91,10 @@ def list_opportunities(
 ) -> list[OpportunityResponse]:
     service: OpportunityService = request.app.state.opportunity_service
     with session_scope() as session:
-        return service.list(session, limit, offset)
+        return [
+            OpportunityResponse.model_validate(item)
+            for item in service.list_opportunities(session, limit, offset)
+        ]
 
 
 @app.get(
@@ -105,7 +109,7 @@ def get_opportunity(opportunity_id: str, request: Request) -> OpportunityRespons
         opportunity = service.get(session, opportunity_id)
         if opportunity is None:
             raise HTTPException(status_code=404, detail="opportunity not found")
-        return opportunity
+        return OpportunityResponse.model_validate(opportunity)
 
 
 @app.post(
