@@ -8,6 +8,7 @@ from amis.market_models import MarketObservation
 def _observations(timeframe: str) -> list[MarketObservation]:
     now = datetime.now(timezone.utc).replace(microsecond=0)
     rows = []
+    interval = timedelta(minutes=5) if timeframe == "5m" else timedelta(days=1)
     for index in range(20):
         close = Decimal("100") + Decimal(index)
         rows.append(
@@ -20,7 +21,7 @@ def _observations(timeframe: str) -> list[MarketObservation]:
                 timeframe=timeframe,
                 quote_currency="USD",
                 volume_type="shares",
-                observed_at=now - timedelta(minutes=(20 - index) * 5),
+                observed_at=now - interval * (20 - index),
                 open=close,
                 high=close + Decimal("1"),
                 low=close - Decimal("1"),
