@@ -21,7 +21,12 @@ def bars(symbol: str = "TEST-USD", count: int = 8) -> list[dict[str, object]]:
         result.append(
             {
                 "source": "unit-test",
+                "asset_class": "equity",
+                "venue": "TEST",
                 "symbol": symbol,
+                "timeframe": "5m",
+                "quote_currency": "USD",
+                "volume_type": "shares",
                 "observed_at": (now - timedelta(minutes=(count - index) * 5)).isoformat(),
                 "open": str(price),
                 "high": str(price + Decimal("1")),
@@ -40,12 +45,12 @@ def test_market_ingest_features_and_discovery_workflow() -> None:
         )
         assert response.status_code == 200, response.text
         assert response.json()["accepted"] == 8
-        features = client.get("/v1/market/TEST-USD/features", headers=API_HEADERS)
+        features = client.get("/v1/market/TEST-USD/features?asset_class=equity&venue=TEST&timeframe=5m", headers=API_HEADERS)
         assert features.status_code == 200, features.text
         assert features.json()["trend"] == "uptrend"
         assert features.json()["regime"] == "trending"
         assert Decimal(features.json()["return_5"]) > Decimal("0")
-        discovery = client.post("/v1/discovery/TEST-USD", headers=API_HEADERS)
+        discovery = client.post("/v1/discovery/TEST-USD?asset_class=equity&venue=TEST&timeframe=5m", headers=API_HEADERS)
         assert discovery.status_code == 200, discovery.text
         assert len(discovery.json()) == 1
         candidate = discovery.json()[0]
@@ -116,7 +121,7 @@ def test_bad_ohlc_is_rejected() -> None:
 
 def test_features_not_found_is_404() -> None:
     with TestClient(app) as client:
-        response = client.get("/v1/market/UNKNOWN/features", headers=API_HEADERS)
+        response = client.get("/v1/market/UNKNOWN/features?asset_class=equity&venue=TEST&timeframe=5m", headers=API_HEADERS)
     assert response.status_code == 404
 
 
