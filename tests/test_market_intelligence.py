@@ -44,12 +44,15 @@ def test_market_ingest_features_and_discovery_workflow() -> None:
             "/v1/market/observations", json={"observations": bars()}, headers=API_HEADERS
         )
         assert response.status_code == 200, response.text
-        assert response.json()["accepted"] == 8
+        assert response.json()["accepted"] == 20
         features = client.get("/v1/market/TEST-USD/features?asset_class=equity&venue=TEST&timeframe=5m", headers=API_HEADERS)
         assert features.status_code == 200, features.text
         assert features.json()["asset_class"] == "equity"
         assert features.json()["venue"] == "TEST"
         assert features.json()["timeframe"] == "5m"
+        assert features.json()["atr_14"] is not None
+        assert features.json()["annualized_volatility"] is not None
+        assert features.json()["momentum_z"] is not None
         assert features.json()["trend"] == "uptrend"
         assert features.json()["regime"] == "trending"
         assert Decimal(features.json()["return_5"]) > Decimal("0")
@@ -63,6 +66,8 @@ def test_market_ingest_features_and_discovery_workflow() -> None:
         assert candidate["direction"] == "LONG"
         assert candidate["decision"] in {"CANDIDATE", "NO_ACTION"}
         assert candidate["evidence"]["execution_enabled"] is False
+        assert candidate["evidence"]["trade_plan"]["risk_reward_ratio"] == "1.5"
+        assert candidate["evidence"]["trade_plan"]["time_stop_bars"] == 20
         repeated = client.post("/v1/discovery/TEST-USD?asset_class=equity&venue=TEST&timeframe=5m", headers=API_HEADERS)
         assert repeated.status_code == 200
         assert repeated.json()[0]["id"] == candidate["id"]
