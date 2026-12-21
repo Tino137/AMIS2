@@ -39,8 +39,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: .amis-release/AMIS_Phase1/pyproject.toml
 
       - name: Extract Phase 2 implementation archive
         run: |
