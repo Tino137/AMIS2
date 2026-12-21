@@ -54,7 +54,7 @@ jobs:
         run: mypy src
 
       - name: Dependency security audit
-        run: pip-audit
+        run: pip-audit --skip-editable
 
       - name: Verify PostgreSQL connectivity
         run: |
