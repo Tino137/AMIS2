@@ -70,7 +70,7 @@ class OpportunityService:
     def get(self, session: Session, opportunity_id: str) -> Opportunity | None:
         return session.get(Opportunity, opportunity_id)
 
-    def list(self, session: Session, limit: int, offset: int) -> list[Opportunity]:
+    def list_opportunities(self, session: Session, limit: int, offset: int) -> list[Opportunity]:
         statement = (
             select(Opportunity)
             .order_by(Opportunity.composite_score.desc(), Opportunity.created_at.desc())
