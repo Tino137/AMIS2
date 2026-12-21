@@ -256,3 +256,20 @@ def test_futures_require_expiry_and_contract_multiplier() -> None:
             close="6000.5",
             volume="100",
         )
+
+
+def test_asset_class_is_part_of_market_observation_identity() -> None:
+    equity = bars(symbol="SHARED-SYMBOL", count=1)[0]
+    forex = dict(equity)
+    forex["asset_class"] = "forex"
+    forex["volume_type"] = "none"
+    forex["volume"] = "0"
+    with TestClient(app) as client:
+        response = client.post(
+            "/v1/market/observations",
+            json={"observations": [equity, forex]},
+            headers=API_HEADERS,
+        )
+    assert response.status_code == 200, response.text
+    assert response.json()["accepted"] == 2
+    assert response.json()["duplicates"] == 0
