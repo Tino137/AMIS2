@@ -8,10 +8,10 @@ from sqlalchemy.orm import Session
 
 from .market_models import MarketObservation
 from .market_quality import assess_observation
-from .market_schemas import ObservationBatch, ObservationIngestResponse
+from .market_schemas import ObservationBatch, ObservationIngestResponse, ObservationInput
 
 
-def _existing_observation_id(session: Session, item) -> str | None:
+def _existing_observation_id(session: Session, item: ObservationInput) -> str | None:
     return session.scalar(
         select(MarketObservation.id).where(
             MarketObservation.source == item.source,
