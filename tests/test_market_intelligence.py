@@ -136,7 +136,7 @@ def test_provider_requires_https() -> None:
     import pytest
 
     with pytest.raises(ValueError, match="HTTPS"):
-        JsonRestMarketDataProvider("http://example.invalid/data")
+        JsonRestMarketDataProvider("http://example.invalid/data", asset_class="equity")
 
 
 def test_csv_provider_reads_real_csv(tmp_path) -> None:
@@ -147,7 +147,7 @@ def test_csv_provider_reads_real_csv(tmp_path) -> None:
         "timestamp,symbol,open,high,low,close,volume\n2026-10-08T06:00:00Z,CSV-USD,10,12,9,11,20\n",
         encoding="utf-8",
     )
-    records = CsvMarketDataProvider(csv_path).fetch("CSV-USD")
+    records = CsvMarketDataProvider(csv_path, asset_class="equity", quote_currency="USD").fetch("CSV-USD")
     assert len(records) == 1
     assert records[0].symbol == "CSV-USD"
     assert records[0].close == Decimal("11")
@@ -162,7 +162,7 @@ def test_csv_provider_rejects_missing_columns(tmp_path) -> None:
     csv_path = tmp_path / "invalid.csv"
     csv_path.write_text("timestamp,symbol,close\n", encoding="utf-8")
     with pytest.raises(ValueError, match="must contain"):
-        CsvMarketDataProvider(csv_path).fetch("CSV-USD")
+        CsvMarketDataProvider(csv_path, asset_class="equity", quote_currency="USD").fetch("CSV-USD")
 
 
 def test_rest_provider_rejects_invalid_response_record(monkeypatch) -> None:
@@ -183,7 +183,7 @@ def test_rest_provider_rejects_invalid_response_record(monkeypatch) -> None:
             return json.dumps([{"timestamp": "2026-10-08T06:00:00Z", "close": "1"}]).encode()
 
     monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: FakeResponse())
-    provider = JsonRestMarketDataProvider("https://feed.example.test/ohlcv")
+    provider = JsonRestMarketDataProvider("https://feed.example.test/ohlcv", asset_class="equity", quote_currency="USD")
     with pytest.raises(ValueError, match="invalid OHLCV"):
         provider.fetch("TEST-USD")
 
