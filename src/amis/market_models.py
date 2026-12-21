@@ -13,7 +13,9 @@ from .db_base import Base
 class MarketObservation(Base):
     __tablename__ = "market_observations"
     __table_args__ = (
-        UniqueConstraint("source", "symbol", "observed_at", name="uq_observation_source_symbol_time"),
+        UniqueConstraint(
+            "source", "symbol", "observed_at", name="uq_observation_source_symbol_time"
+        ),
         Index("ix_observation_symbol_time", "symbol", "observed_at"),
     )
 
@@ -28,7 +30,12 @@ class MarketObservation(Base):
     volume: Mapped[Decimal] = mapped_column(Numeric(28, 10), nullable=False)
     quality_score: Mapped[Decimal] = mapped_column(Numeric(8, 6), nullable=False)
     quality_flags: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
+    )
 
 
 class DiscoveryCandidate(Base):
@@ -47,4 +54,9 @@ class DiscoveryCandidate(Base):
     score: Mapped[Decimal] = mapped_column(Numeric(8, 6), nullable=False)
     evidence: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False)
     decision: Mapped[str] = mapped_column(String(32), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
+    )

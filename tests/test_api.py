@@ -51,20 +51,32 @@ def test_health() -> None:
 
 def test_authentication_is_required() -> None:
     with TestClient(app) as client:
-        response = client.post("/v1/opportunities", json=PAYLOAD, headers={"Idempotency-Key": "idempotency-test-unauth"})
+        response = client.post(
+            "/v1/opportunities",
+            json=PAYLOAD,
+            headers={"Idempotency-Key": "idempotency-test-unauth"},
+        )
     assert response.status_code == 401
 
 
 def test_create_get_list_and_decide() -> None:
     headers = {"X-AMIS-API-Key": "test-api-key-1234567890"}
     with TestClient(app) as client:
-        created = client.post("/v1/opportunities", json=PAYLOAD, headers={**headers, "Idempotency-Key": "idempotency-test-0001"})
+        created = client.post(
+            "/v1/opportunities",
+            json=PAYLOAD,
+            headers={**headers, "Idempotency-Key": "idempotency-test-0001"},
+        )
         assert created.status_code == 201
         body = created.json()
         assert Decimal(body["expected_value"]) == Decimal("233.00000000")
         assert body["status"] == "discovered"
 
-        replay = client.post("/v1/opportunities", json=PAYLOAD, headers={**headers, "Idempotency-Key": "idempotency-test-0001"})
+        replay = client.post(
+            "/v1/opportunities",
+            json=PAYLOAD,
+            headers={**headers, "Idempotency-Key": "idempotency-test-0001"},
+        )
         assert replay.status_code == 200
         assert replay.json()["id"] == body["id"]
 
@@ -87,7 +99,11 @@ def test_validation_rejects_probability_mismatch() -> None:
     bad = dict(PAYLOAD)
     bad["probability_failure"] = "0.3"
     with TestClient(app) as client:
-        response = client.post("/v1/opportunities", json=bad, headers={**headers, "Idempotency-Key": "idempotency-test-bad"})
+        response = client.post(
+            "/v1/opportunities",
+            json=bad,
+            headers={**headers, "Idempotency-Key": "idempotency-test-bad"},
+        )
     assert response.status_code == 422
 
 
@@ -111,9 +127,14 @@ def test_database_failure_returns_503(monkeypatch) -> None:
 
 
 def test_malformed_json_is_rejected() -> None:
-    headers = {"X-AMIS-API-Key": "test-api-key-1234567890", "Idempotency-Key": "malformed-json-0001"}
+    headers = {
+        "X-AMIS-API-Key": "test-api-key-1234567890",
+        "Idempotency-Key": "malformed-json-0001",
+    }
     with TestClient(app) as client:
         response = client.post(
-            "/v1/opportunities", content='{"domain":', headers={**headers, "Content-Type": "application/json"}
+            "/v1/opportunities",
+            content='{"domain":',
+            headers={**headers, "Content-Type": "application/json"},
         )
     assert response.status_code == 422

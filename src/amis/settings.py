@@ -47,7 +47,9 @@ class RiskConfig:
         risk = values.get("risk", {})
         if not isinstance(risk, dict):
             raise ValueError("config/risk.yaml: risk must be a mapping")
-        self.max_single_opportunity_risk_fraction = Decimal(str(risk["max_single_opportunity_risk_fraction"]))
+        self.max_single_opportunity_risk_fraction = Decimal(
+            str(risk["max_single_opportunity_risk_fraction"])
+        )
         self.max_portfolio_risk_fraction = Decimal(str(risk["max_portfolio_risk_fraction"]))
         self.max_drawdown_fraction = Decimal(str(risk["max_drawdown_fraction"]))
         self.min_data_quality_score = Decimal(str(risk["min_data_quality_score"]))
@@ -79,7 +81,6 @@ def get_settings() -> Settings:
     ):
         raise ValueError("AMIS_API_KEY must be replaced with a unique secret in production")
     return settings
-
 
 
 def load_scoring_weights(path: str | Path = "config/app.yaml") -> dict[str, Decimal]:

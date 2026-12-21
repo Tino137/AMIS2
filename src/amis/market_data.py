@@ -17,12 +17,15 @@ logger = logging.getLogger(__name__)
 
 class MarketDataProvider(Protocol):
     """Provider-neutral market data source contract."""
+
     name: str
+
     def fetch(self, symbol: str) -> list[ObservationInput]: ...
 
 
 class CsvMarketDataProvider:
     """Reads real OHLCV records from a local CSV with the documented column names."""
+
     def __init__(self, path: str | Path, name: str = "csv") -> None:
         self.path = Path(path)
         self.name = name
@@ -40,12 +43,20 @@ class CsvMarketDataProvider:
                 if row["symbol"].strip() != symbol:
                     continue
                 try:
-                    records.append(ObservationInput(
-                        source=self.name, symbol=symbol,
-                        observed_at=datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00")),
-                        open=Decimal(row["open"]), high=Decimal(row["high"]), low=Decimal(row["low"]),
-                        close=Decimal(row["close"]), volume=Decimal(row["volume"]),
-                    ))
+                    records.append(
+                        ObservationInput(
+                            source=self.name,
+                            symbol=symbol,
+                            observed_at=datetime.fromisoformat(
+                                row["timestamp"].replace("Z", "+00:00")
+                            ),
+                            open=Decimal(row["open"]),
+                            high=Decimal(row["high"]),
+                            low=Decimal(row["low"]),
+                            close=Decimal(row["close"]),
+                            volume=Decimal(row["volume"]),
+                        )
+                    )
                 except (ValueError, InvalidOperation, KeyError) as exc:
                     raise ValueError(f"invalid CSV record at line {line_number}") from exc
         return records
@@ -53,16 +64,31 @@ class CsvMarketDataProvider:
 
 class JsonRestMarketDataProvider:
     """Fetches JSON from an explicitly configured HTTPS endpoint; never logs credentials."""
-    def __init__(self, endpoint: str, token: str | None = None, name: str = "rest", timeout_seconds: float = 5.0) -> None:
+
+    def __init__(
+        self,
+        endpoint: str,
+        token: str | None = None,
+        name: str = "rest",
+        timeout_seconds: float = 5.0,
+    ) -> None:
         if not endpoint.lower().startswith("https://"):
             raise ValueError("market data endpoint must use HTTPS")
         if not 0 < timeout_seconds <= 30:
             raise ValueError("timeout_seconds must be in (0, 30]")
-        self.endpoint, self.token, self.name, self.timeout_seconds = endpoint, token, name, timeout_seconds
+        self.endpoint, self.token, self.name, self.timeout_seconds = (
+            endpoint,
+            token,
+            name,
+            timeout_seconds,
+        )
 
     def fetch(self, symbol: str) -> list[ObservationInput]:
         from urllib.parse import urlencode
-        url = f"{self.endpoint}{'&' if '?' in self.endpoint else '?'}{urlencode({'symbol': symbol})}"
+
+        url = (
+            f"{self.endpoint}{'&' if '?' in self.endpoint else '?'}{urlencode({'symbol': symbol})}"
+        )
         headers = {"Accept": "application/json", "User-Agent": "AMIS/0.2"}
         if self.token:
             headers["Authorization"] = f"Bearer {self.token}"
@@ -86,8 +112,20 @@ class JsonRestMarketDataProvider:
             if not isinstance(item, dict):
                 raise ValueError(f"provider returned a non-object record at index {index}")
             try:
-                results.append(ObservationInput(source=self.name, symbol=symbol, observed_at=item["timestamp"],
-                    open=item["open"], high=item["high"], low=item["low"], close=item["close"], volume=item["volume"]))
+                results.append(
+                    ObservationInput(
+                        source=self.name,
+                        symbol=symbol,
+                        observed_at=item["timestamp"],
+                        open=item["open"],
+                        high=item["high"],
+                        low=item["low"],
+                        close=item["close"],
+                        volume=item["volume"],
+                    )
+                )
             except (KeyError, ValueError, TypeError) as exc:
-                raise ValueError(f"provider returned an invalid OHLCV record at index {index}") from exc
+                raise ValueError(
+                    f"provider returned an invalid OHLCV record at index {index}"
+                ) from exc
         return results

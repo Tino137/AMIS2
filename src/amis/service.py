@@ -17,8 +17,12 @@ class OpportunityService:
         self.risk_config = risk_config
         self.weights = load_scoring_weights()
 
-    def create(self, session: Session, payload: OpportunityCreate, idempotency_key: str) -> tuple[Opportunity, bool]:
-        existing = session.scalar(select(Opportunity).where(Opportunity.idempotency_key == idempotency_key))
+    def create(
+        self, session: Session, payload: OpportunityCreate, idempotency_key: str
+    ) -> tuple[Opportunity, bool]:
+        existing = session.scalar(
+            select(Opportunity).where(Opportunity.idempotency_key == idempotency_key)
+        )
         if existing is not None:
             return existing, True
         ev = expected_value(
@@ -31,10 +35,13 @@ class OpportunityService:
         economic_value = score(
             ev / payload.capital_required if payload.capital_required else Decimal("0")
         )
-        time_efficiency = score(Decimal("1") / (Decimal("1") + payload.time_to_completion_hours / Decimal("24")))
+        time_efficiency = score(
+            Decimal("1") / (Decimal("1") + payload.time_to_completion_hours / Decimal("24"))
+        )
         capital_efficiency = score(
             payload.potential_profit / payload.capital_required
-            if payload.capital_required else Decimal("0")
+            if payload.capital_required
+            else Decimal("0")
         )
         comp = composite_score(
             economic_value=economic_value,

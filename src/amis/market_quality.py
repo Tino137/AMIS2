@@ -13,7 +13,9 @@ class QualityResult:
     flags: list[str]
 
 
-def assess_observation(item: ObservationInput, now: datetime | None = None, stale_after_seconds: int = 86400) -> QualityResult:
+def assess_observation(
+    item: ObservationInput, now: datetime | None = None, stale_after_seconds: int = 86400
+) -> QualityResult:
     now = now or datetime.now(timezone.utc)
     flags: list[str] = []
     if item.volume == 0:

@@ -24,9 +24,7 @@ def expected_value(
     execution_cost: Decimal,
 ) -> Decimal:
     return money(
-        probability_success * potential_profit
-        - probability_failure * failure_loss
-        - execution_cost
+        probability_success * potential_profit - probability_failure * failure_loss - execution_cost
     )
 
 
@@ -55,8 +53,14 @@ def composite_score(
         if not ZERO <= value <= ONE:
             raise ValueError(f"{name} must be between 0 and 1")
     if set(weights) != {
-        "economic_value", "probability", "evidence_quality", "liquidity",
-        "time_efficiency", "capital_efficiency", "risk", "execution_complexity",
+        "economic_value",
+        "probability",
+        "evidence_quality",
+        "liquidity",
+        "time_efficiency",
+        "capital_efficiency",
+        "risk",
+        "execution_complexity",
     }:
         raise ValueError("scoring weights are incomplete or contain unknown keys")
     if sum(weights.values(), ZERO) != ONE:

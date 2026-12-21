@@ -65,6 +65,6 @@ def test_postgresql_migration_sql_can_be_generated_without_driver() -> None:
         check=False,
     )
     assert result.returncode == 0, result.stderr
-    assert 'CREATE TABLE market_observations' in result.stdout
-    assert 'CREATE TABLE discovery_candidates' in result.stdout
-    assert 'CREATE TABLE opportunities' in result.stdout
+    assert "CREATE TABLE market_observations" in result.stdout
+    assert "CREATE TABLE discovery_candidates" in result.stdout
+    assert "CREATE TABLE opportunities" in result.stdout

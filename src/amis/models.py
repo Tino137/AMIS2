@@ -32,8 +32,12 @@ class Opportunity(Base):
     __tablename__ = "opportunities"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False, unique=True, index=True)
-    domain: Mapped[OpportunityDomain] = mapped_column(Enum(OpportunityDomain), nullable=False, index=True)
+    idempotency_key: Mapped[str] = mapped_column(
+        String(128), nullable=False, unique=True, index=True
+    )
+    domain: Mapped[OpportunityDomain] = mapped_column(
+        Enum(OpportunityDomain), nullable=False, index=True
+    )
     status: Mapped[OpportunityStatus] = mapped_column(
         Enum(OpportunityStatus), nullable=False, default=OpportunityStatus.DISCOVERED, index=True
     )
@@ -57,8 +61,14 @@ class Opportunity(Base):
     composite_score: Mapped[Decimal] = mapped_column(Numeric(8, 6), nullable=False)
     evidence: Mapped[list[dict[str, object]]] = mapped_column(JSON, nullable=False, default=list)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), server_default=func.now()
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc)
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
     )

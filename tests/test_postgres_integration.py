@@ -67,16 +67,19 @@ def test_postgres_schema_ingestion_idempotency_and_discovery() -> None:
             candidates = discover_candidates(session, symbol)
             assert candidates
             assert candidates[0].evidence["execution_enabled"] is False
-            assert session.scalar(
-                select(MarketObservation.id).where(MarketObservation.symbol == symbol)
-            ) is not None
+            assert (
+                session.scalar(
+                    select(MarketObservation.id).where(MarketObservation.symbol == symbol)
+                )
+                is not None
+            )
 
     finally:
         with Session(engine) as session:
-            candidate_ids = select(DiscoveryCandidate.id).where(
-                DiscoveryCandidate.symbol == symbol
+            candidate_ids = select(DiscoveryCandidate.id).where(DiscoveryCandidate.symbol == symbol)
+            session.execute(
+                delete(DiscoveryCandidate).where(DiscoveryCandidate.id.in_(candidate_ids))
             )
-            session.execute(delete(DiscoveryCandidate).where(DiscoveryCandidate.id.in_(candidate_ids)))
             session.execute(delete(MarketObservation).where(MarketObservation.symbol == symbol))
             session.commit()
         engine.dispose()

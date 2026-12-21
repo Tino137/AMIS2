@@ -1,4 +1,3 @@
-
 import pytest
 
 from amis.schemas import OpportunityCreate
@@ -6,12 +5,23 @@ from amis.schemas import OpportunityCreate
 
 def base_payload() -> dict[str, object]:
     return {
-        "domain": "commercial", "title": "Failure test", "description": "Sufficiently detailed test description.",
-        "asset_or_counterparty": "Counterparty", "capital_required": "1000", "potential_profit": "200",
-        "probability_success": "0.8", "probability_failure": "0.2", "failure_loss": "10",
-        "execution_cost": "5", "time_to_completion_hours": "24", "liquidity_score": "0.8",
-        "evidence_score": "0.8", "risk_score": "0.2", "execution_complexity_score": "0.2",
-        "confidence_score": "0.8", "data_quality_score": "0.95",
+        "domain": "commercial",
+        "title": "Failure test",
+        "description": "Sufficiently detailed test description.",
+        "asset_or_counterparty": "Counterparty",
+        "capital_required": "1000",
+        "potential_profit": "200",
+        "probability_success": "0.8",
+        "probability_failure": "0.2",
+        "failure_loss": "10",
+        "execution_cost": "5",
+        "time_to_completion_hours": "24",
+        "liquidity_score": "0.8",
+        "evidence_score": "0.8",
+        "risk_score": "0.2",
+        "execution_complexity_score": "0.2",
+        "confidence_score": "0.8",
+        "data_quality_score": "0.95",
     }
 
 

@@ -12,7 +12,12 @@ from .logging_config import configure_logging
 from .schemas import DecisionResponse, OpportunityCreate, OpportunityResponse
 from .service import OpportunityService
 from .market_models import DiscoveryCandidate, MarketObservation
-from .market_schemas import DiscoveryResponse, FeatureResponse, ObservationBatch, ObservationIngestResponse
+from .market_schemas import (
+    DiscoveryResponse,
+    FeatureResponse,
+    ObservationBatch,
+    ObservationIngestResponse,
+)
 from .market_service import ingest_observations
 from .features import calculate_features
 from .discovery import discover_candidates
@@ -125,31 +130,65 @@ def screen_opportunity(opportunity_id: str, request: Request) -> DecisionRespons
         )
 
 
-@app.post("/v1/market/observations", response_model=ObservationIngestResponse, dependencies=[Depends(require_api_key), Depends(rate_limit)], tags=["market-data"])
+@app.post(
+    "/v1/market/observations",
+    response_model=ObservationIngestResponse,
+    dependencies=[Depends(require_api_key), Depends(rate_limit)],
+    tags=["market-data"],
+)
 def ingest_market_observations(payload: ObservationBatch) -> ObservationIngestResponse:
     with session_scope() as session:
         return ingest_observations(session, payload)
 
 
-@app.get("/v1/market/{symbol}/features", response_model=FeatureResponse, dependencies=[Depends(require_api_key), Depends(rate_limit)], tags=["market-data"])
+@app.get(
+    "/v1/market/{symbol}/features",
+    response_model=FeatureResponse,
+    dependencies=[Depends(require_api_key), Depends(rate_limit)],
+    tags=["market-data"],
+)
 def market_features(symbol: str) -> FeatureResponse:
     with session_scope() as session:
-        rows = list(session.scalars(select(MarketObservation).where(MarketObservation.symbol == symbol).order_by(MarketObservation.observed_at.desc()).limit(5000)))
+        rows = list(
+            session.scalars(
+                select(MarketObservation)
+                .where(MarketObservation.symbol == symbol)
+                .order_by(MarketObservation.observed_at.desc())
+                .limit(5000)
+            )
+        )
         if not rows:
             raise HTTPException(status_code=404, detail="market observations not found")
         rows.reverse()
         return FeatureResponse.model_validate(calculate_features(rows))
 
 
-@app.post("/v1/discovery/{symbol}", response_model=list[DiscoveryResponse], dependencies=[Depends(require_api_key), Depends(rate_limit)], tags=["discovery"])
+@app.post(
+    "/v1/discovery/{symbol}",
+    response_model=list[DiscoveryResponse],
+    dependencies=[Depends(require_api_key), Depends(rate_limit)],
+    tags=["discovery"],
+)
 def run_discovery(symbol: str) -> list[DiscoveryResponse]:
     with session_scope() as session:
         candidates = discover_candidates(session, symbol)
         return [DiscoveryResponse.model_validate(item) for item in candidates]
 
 
-@app.get("/v1/discovery", response_model=list[DiscoveryResponse], dependencies=[Depends(require_api_key), Depends(rate_limit)], tags=["discovery"])
-def list_discovery(limit: int = Query(default=50, ge=1, le=100), offset: int = Query(default=0, ge=0)) -> list[DiscoveryResponse]:
+@app.get(
+    "/v1/discovery",
+    response_model=list[DiscoveryResponse],
+    dependencies=[Depends(require_api_key), Depends(rate_limit)],
+    tags=["discovery"],
+)
+def list_discovery(
+    limit: int = Query(default=50, ge=1, le=100), offset: int = Query(default=0, ge=0)
+) -> list[DiscoveryResponse]:
     with session_scope() as session:
-        statement = select(DiscoveryCandidate).order_by(DiscoveryCandidate.created_at.desc()).limit(limit).offset(offset)
+        statement = (
+            select(DiscoveryCandidate)
+            .order_by(DiscoveryCandidate.created_at.desc())
+            .limit(limit)
+            .offset(offset)
+        )
         return [DiscoveryResponse.model_validate(item) for item in session.scalars(statement)]
