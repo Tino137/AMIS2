@@ -43,7 +43,12 @@ def test_postgres_schema_ingestion_idempotency_and_discovery() -> None:
             observations.append(
                 ObservationInput(
                     source="postgres-integration-test",
+                    asset_class="equity",
+                    venue="TEST",
                     symbol=symbol,
+                    timeframe="5m",
+                    quote_currency="USD",
+                    volume_type="shares",
                     observed_at=now - timedelta(minutes=(8 - index) * 5),
                     open=close,
                     high=close + Decimal("1"),
@@ -64,7 +69,7 @@ def test_postgres_schema_ingestion_idempotency_and_discovery() -> None:
             )
             assert duplicate_result.accepted == 0
             assert duplicate_result.duplicates == 8
-            candidates = discover_candidates(session, symbol)
+            candidates = discover_candidates(session, symbol, asset_class="equity", venue="TEST", timeframe="5m")
             assert candidates
             assert candidates[0].evidence["execution_enabled"] is False
             assert (
