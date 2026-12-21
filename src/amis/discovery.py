@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from .features import calculate_features
 from .market_models import DiscoveryCandidate, MarketObservation
+from .strategy_rules import build_momentum_trade_plan
 
 
 def discover_candidates(
@@ -20,6 +21,9 @@ def discover_candidates(
     venue: str = "UNKNOWN",
     timeframe: str = "1d",
     min_quality: Decimal = Decimal("0.90"),
+    target_annualized_volatility: Decimal = Decimal("0.12"),
+    min_volatility_scale: Decimal = Decimal("0.25"),
+    max_position_exposure_fraction: Decimal = Decimal("0.20"),
 ) -> list[DiscoveryCandidate]:
     rows = list(
         session.scalars(
@@ -39,26 +43,21 @@ def discover_candidates(
     rows.reverse()
     features = calculate_features(rows)
     quality = Decimal(str(features["data_quality_score"]))
-    if quality < min_quality or features["regime"] == "unknown":
+    if quality < min_quality:
         return []
-    ret = features["return_5"]
-    if ret is None:
-        return []
-    volume_change = features["volume_change"]
-    direction = (
-        "LONG"
-        if Decimal(str(ret)) > Decimal("0.02")
-        else "SHORT"
-        if Decimal(str(ret)) < Decimal("-0.02")
-        else "NONE"
+    trade_plan = build_momentum_trade_plan(
+        features,
+        target_annualized_volatility=target_annualized_volatility,
+        min_volatility_scale=min_volatility_scale,
+        max_position_exposure_fraction=max_position_exposure_fraction,
     )
-    if direction == "NONE":
+    if trade_plan is None:
         return []
-    strategy_id = "momentum_breakout_v1"
-    score = min(Decimal(1), abs(Decimal(str(ret))) * Decimal(5))
-    if volume_change is not None and Decimal(str(volume_change)) > Decimal("0.5"):
-        score = min(Decimal(1), score + Decimal("0.1"))
-    score = score.quantize(Decimal("0.000001"))
+
+    direction = str(trade_plan["direction"])
+    strategy_id = "momentum_breakout_atr_v2"
+    momentum_z = Decimal(str(trade_plan["momentum_z"]))
+    score = min(Decimal(1), abs(momentum_z) / Decimal(3)).quantize(Decimal("0.000001"))
     decision = "CANDIDATE" if score >= Decimal("0.60") and quality >= min_quality else "NO_ACTION"
     last_observed_at = features["last_observed_at"]
     if not isinstance(last_observed_at, datetime):
@@ -67,18 +66,32 @@ def discover_candidates(
         "asset_class": asset_class,
         "venue": venue,
         "timeframe": timeframe,
-        "return_5": str(ret),
-        "volume_change": None if volume_change is None else str(volume_change),
+        "return_5": None if features["return_5"] is None else str(features["return_5"]),
+        "momentum_z": str(momentum_z),
+        "volume_change": (
+            None if features["volume_change"] is None else str(features["volume_change"])
+        ),
         "volume_type": features["volume_type"],
         "trend": features["trend"],
         "regime": features["regime"],
+        "atr_14": str(features["atr_14"]),
+        "annualized_volatility": str(features["annualized_volatility"]),
         "data_quality_score": str(quality),
         "last_observed_at": last_observed_at.isoformat(),
+        "trade_plan": trade_plan,
         "execution_enabled": False,
     }
     fingerprint = hashlib.sha256(
         json.dumps(
-            [asset_class, venue, symbol, timeframe, strategy_id, direction, evidence["last_observed_at"]],
+            [
+                asset_class,
+                venue,
+                symbol,
+                timeframe,
+                strategy_id,
+                direction,
+                evidence["last_observed_at"],
+            ],
             separators=(",", ":"),
         ).encode()
     ).hexdigest()
