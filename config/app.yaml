@@ -1,0 +1,33 @@
+application:
+  name: AMIS
+  version: 0.2.0
+  environment: development
+  default_currency: USD
+  allow_execution: false
+
+api:
+  host: 127.0.0.1
+  port: 8000
+  rate_limit_requests: 60
+  rate_limit_window_seconds: 60
+
+database:
+  pool_pre_ping: true
+  pool_recycle_seconds: 1800
+
+scoring:
+  weights:
+    economic_value: 0.20
+    probability: 0.20
+    evidence_quality: 0.15
+    liquidity: 0.10
+    time_efficiency: 0.10
+    capital_efficiency: 0.10
+    risk: 0.10
+    execution_complexity: 0.05
+market_data:
+  max_batch_size: 5000
+  max_history_rows_per_symbol: 5000
+  stale_after_seconds: 86400
+  rest_timeout_seconds: 5
+  require_https_for_rest_provider: true

@@ -1,0 +1,9 @@
+risk:
+  max_single_opportunity_risk_fraction: 0.02
+  max_portfolio_risk_fraction: 0.10
+  max_drawdown_fraction: 0.15
+  min_data_quality_score: 0.90
+  min_opportunity_score: 0.60
+  min_confidence_score: 0.70
+  unknown_regime_blocks_execution: true
+  stale_data_seconds: 30

@@ -1,0 +1,21 @@
+# Phase 2 File Manifest
+
+- `src/amis/market_models.py` — SQLAlchemy market observations and discovery candidates.
+- `src/amis/market_schemas.py` — strict market input and API response contracts.
+- `src/amis/market_data.py` — provider protocol, CSV provider, HTTPS JSON REST provider.
+- `src/amis/market_quality.py` — deterministic quality checks and scores.
+- `src/amis/market_service.py` — duplicate-safe database ingestion.
+- `src/amis/features.py` — return, volatility, volume, trend, and regime features.
+- `src/amis/discovery.py` — momentum discovery rule and idempotent candidate persistence.
+- `src/amis/api.py` — Phase 1 routes plus market ingestion/features/discovery endpoints.
+- `migrations/versions/0002_market_intelligence.py` — additive Phase 2 database migration.
+- `tests/test_market_intelligence.py` — Phase 2 API, validation, idempotency, and provider tests.
+- `tests/test_settings.py` — production API-key placeholder rejection and `AMIS_ENV` alias regression tests.
+- `Dockerfile`, `docker-compose.yml` — PostgreSQL driver packaging and loopback-bound Compose deployment with required secrets.
+- `.github/workflows/ci.yml` — Python matrix, static checks, dependency audit, SQLite and PostgreSQL migration checks.
+- `tests/test_migrations.py` — migration checks updated to the new head.
+- `docs/phase2-architecture.md` — architecture, flow, API, limits, and security boundaries.
+- `docs/phase2-testing.md` — reproducible testing commands and limits.
+- `docs/phase2-failure-mode-analysis.md` — operational failure analysis.
+- `docs/phase2-traceability.md` — requirement-to-code/test mapping.
+- `docs/phase2-file-manifest.md` — this manifest.

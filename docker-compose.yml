@@ -1,0 +1,28 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: amis
+      POSTGRES_USER: amis
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your environment or .env file}
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U amis -d amis"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AMIS_ENV: production
+      AMIS_DATABASE_URL: postgresql+psycopg://amis:${POSTGRES_PASSWORD}@postgres:5432/amis
+      AMIS_API_KEY: ${AMIS_API_KEY:?Set AMIS_API_KEY to a unique secret of at least 16 characters}
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
