@@ -8,13 +8,13 @@ import urllib.request
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
-from .market_schemas import ObservationInput
+from .market_schemas import AssetClass, ObservationInput, VolumeType
 
 logger = logging.getLogger(__name__)
 
-_DEFAULT_VOLUME_TYPE = {
+_DEFAULT_VOLUME_TYPE: dict[AssetClass, VolumeType] = {
     "equity": "shares",
     "etf": "shares",
     "forex": "tick",
@@ -40,11 +40,11 @@ class CsvMarketDataProvider:
         self,
         path: str | Path,
         name: str = "csv",
-        asset_class: str = "equity",
+        asset_class: AssetClass = "equity",
         venue: str = "UNKNOWN",
         timeframe: str = "1d",
         quote_currency: str | None = "USD",
-        volume_type: str | None = None,
+        volume_type: VolumeType | None = None,
     ) -> None:
         self.path = Path(path)
         self.name = name
@@ -67,10 +67,10 @@ class CsvMarketDataProvider:
                 if row["symbol"].strip() != symbol:
                     continue
                 try:
-                    asset_class = (row.get("asset_class") or self.asset_class).strip().lower()
+                    asset_class = cast(AssetClass, (row.get("asset_class") or self.asset_class).strip().lower())
                     venue = (row.get("venue") or self.venue).strip().upper()
                     timeframe = (row.get("timeframe") or self.timeframe).strip()
-                    volume_type = (row.get("volume_type") or self.volume_type).strip().lower()
+                    volume_type = cast(VolumeType, (row.get("volume_type") or self.volume_type).strip().lower())
                     quote_currency = (
                         row.get("quote_currency") or self.quote_currency
                     )
@@ -165,12 +165,12 @@ class JsonRestMarketDataProvider:
                 results.append(
                     ObservationInput(
                         source=self.name,
-                        asset_class=item.get("asset_class", self.asset_class),
+                        asset_class=cast(AssetClass, item.get("asset_class", self.asset_class)),
                         venue=item.get("venue", self.venue),
                         symbol=symbol,
                         timeframe=item.get("timeframe", self.timeframe),
                         quote_currency=item.get("quote_currency", self.quote_currency),
-                        volume_type=item.get("volume_type", self.volume_type),
+                        volume_type=cast(VolumeType, item.get("volume_type", self.volume_type)),
                         expiry_date=date.fromisoformat(expiry_raw) if expiry_raw else None,
                         contract_multiplier=(
                             Decimal(str(multiplier_raw)) if multiplier_raw is not None else None
