@@ -24,6 +24,10 @@ jobs:
       - name: Expand committed implementation archive
         run: |
           set -euo pipefail
+          if [ -f pyproject.toml ]; then
+            echo "Source tree already present; skipping archive expansion."
+            exit 0
+          fi
           mkdir -p .amis-bootstrap
           unzip -q AMIS_Phase2_Implementation.zip -d .amis-bootstrap
           test -f .amis-bootstrap/AMIS_Phase1/pyproject.toml
