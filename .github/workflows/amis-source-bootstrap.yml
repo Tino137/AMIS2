@@ -1,0 +1,50 @@
+name: AMIS source bootstrap
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "AMIS_Phase2_Implementation.zip"
+      - ".github/workflows/amis-source-bootstrap.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  expand-source:
+    if: ${{ !hashFiles('pyproject.toml') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Expand committed implementation archive
+        run: |
+          set -euo pipefail
+          mkdir -p .amis-bootstrap
+          unzip -q AMIS_Phase2_Implementation.zip -d .amis-bootstrap
+          test -f .amis-bootstrap/AMIS_Phase1/pyproject.toml
+          test -d .amis-bootstrap/AMIS_Phase1/src/amis
+          cp -a .amis-bootstrap/AMIS_Phase1/. .
+          find . -type d -name __pycache__ -prune -exec rm -rf {} +
+          find . -type f -name "*.pyc" -delete
+          rm -rf .amis-bootstrap
+          test -f pyproject.toml
+          test -f src/amis/__init__.py
+          test -f migrations/env.py
+
+      - name: Commit source tree
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Source tree already present; nothing to commit."
+            exit 0
+          fi
+          git commit -m "build: expand AMIS implementation into tracked source tree"
+          git push origin HEAD:main
