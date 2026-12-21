@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   expand-source:
@@ -53,3 +54,8 @@ jobs:
           fi
           git commit -m "build: expand AMIS implementation into tracked source tree"
           git push origin HEAD:main
+
+      - name: Trigger safe lint remediation
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run amis-lint-remediation.yml --ref main
