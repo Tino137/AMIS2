@@ -11,18 +11,25 @@ from .market_quality import assess_observation
 from .market_schemas import ObservationBatch, ObservationIngestResponse
 
 
+def _existing_observation_id(session: Session, item) -> str | None:
+    return session.scalar(
+        select(MarketObservation.id).where(
+            MarketObservation.source == item.source,
+            MarketObservation.asset_class == item.asset_class,
+            MarketObservation.venue == item.venue,
+            MarketObservation.symbol == item.symbol,
+            MarketObservation.timeframe == item.timeframe,
+            MarketObservation.observed_at == item.observed_at,
+        )
+    )
+
+
 def ingest_observations(session: Session, batch: ObservationBatch) -> ObservationIngestResponse:
     accepted = duplicates = rejected = 0
     ids: list[str] = []
     now = datetime.now(timezone.utc)
     for item in batch.observations:
-        existing = session.scalar(
-            select(MarketObservation.id).where(
-                MarketObservation.source == item.source,
-                MarketObservation.symbol == item.symbol,
-                MarketObservation.observed_at == item.observed_at,
-            )
-        )
+        existing = _existing_observation_id(session, item)
         if existing:
             duplicates += 1
             ids.append(existing)
@@ -33,7 +40,14 @@ def ingest_observations(session: Session, batch: ObservationBatch) -> Observatio
             continue
         record = MarketObservation(
             source=item.source,
+            asset_class=item.asset_class,
+            venue=item.venue,
             symbol=item.symbol,
+            timeframe=item.timeframe,
+            quote_currency=item.quote_currency,
+            volume_type=item.volume_type,
+            expiry_date=item.expiry_date,
+            contract_multiplier=item.contract_multiplier,
             observed_at=item.observed_at,
             open=item.open,
             high=item.high,
@@ -48,13 +62,7 @@ def ingest_observations(session: Session, batch: ObservationBatch) -> Observatio
                 session.add(record)
                 session.flush()
         except IntegrityError:
-            raced_id = session.scalar(
-                select(MarketObservation.id).where(
-                    MarketObservation.source == item.source,
-                    MarketObservation.symbol == item.symbol,
-                    MarketObservation.observed_at == item.observed_at,
-                )
-            )
+            raced_id = _existing_observation_id(session, item)
             if raced_id:
                 duplicates += 1
                 ids.append(raced_id)
