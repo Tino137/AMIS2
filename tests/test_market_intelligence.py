@@ -47,6 +47,9 @@ def test_market_ingest_features_and_discovery_workflow() -> None:
         assert response.json()["accepted"] == 8
         features = client.get("/v1/market/TEST-USD/features?asset_class=equity&venue=TEST&timeframe=5m", headers=API_HEADERS)
         assert features.status_code == 200, features.text
+        assert features.json()["asset_class"] == "equity"
+        assert features.json()["venue"] == "TEST"
+        assert features.json()["timeframe"] == "5m"
         assert features.json()["trend"] == "uptrend"
         assert features.json()["regime"] == "trending"
         assert Decimal(features.json()["return_5"]) > Decimal("0")
@@ -54,10 +57,13 @@ def test_market_ingest_features_and_discovery_workflow() -> None:
         assert discovery.status_code == 200, discovery.text
         assert len(discovery.json()) == 1
         candidate = discovery.json()[0]
+        assert candidate["asset_class"] == "equity"
+        assert candidate["venue"] == "TEST"
+        assert candidate["timeframe"] == "5m"
         assert candidate["direction"] == "LONG"
         assert candidate["decision"] in {"CANDIDATE", "NO_ACTION"}
         assert candidate["evidence"]["execution_enabled"] is False
-        repeated = client.post("/v1/discovery/TEST-USD", headers=API_HEADERS)
+        repeated = client.post("/v1/discovery/TEST-USD?asset_class=equity&venue=TEST&timeframe=5m", headers=API_HEADERS)
         assert repeated.status_code == 200
         assert repeated.json()[0]["id"] == candidate["id"]
 
