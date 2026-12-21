@@ -26,6 +26,7 @@ dev = [
   "ruff==0.14.8",
   "mypy==1.19.0",
   "pip-audit==2.9.0",
+  "types-PyYAML>=6.0.12",
 ]
 postgres = [
   "psycopg[binary]==3.2.13",
