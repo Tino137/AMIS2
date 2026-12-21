@@ -92,6 +92,9 @@ class FeatureResponse(BaseModel):
     return_1: Decimal | None
     return_5: Decimal | None
     volatility: Decimal | None
+    annualized_volatility: Decimal | None
+    momentum_z: Decimal | None
+    atr_14: Decimal | None
     average_volume: Decimal
     volume_change: Decimal | None
     trend: str
