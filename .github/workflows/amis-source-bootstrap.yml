@@ -13,7 +13,6 @@ permissions:
 
 jobs:
   expand-source:
-    if: ${{ !hashFiles('pyproject.toml') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
