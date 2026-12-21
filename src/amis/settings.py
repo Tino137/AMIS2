@@ -52,6 +52,13 @@ class RiskConfig:
         )
         self.max_portfolio_risk_fraction = Decimal(str(risk["max_portfolio_risk_fraction"]))
         self.max_drawdown_fraction = Decimal(str(risk["max_drawdown_fraction"]))
+        self.max_gross_exposure_fraction = Decimal(str(risk["max_gross_exposure_fraction"]))
+        self.max_single_allocation_fraction = Decimal(str(risk["max_single_allocation_fraction"]))
+        self.fractional_kelly = Decimal(str(risk["fractional_kelly"]))
+        self.target_annualized_volatility = Decimal(str(risk["target_annualized_volatility"]))
+        self.min_volatility_scale = Decimal(str(risk["min_volatility_scale"]))
+        self.ruin_floor_fraction = Decimal(str(risk["ruin_floor_fraction"]))
+        self.max_leverage = Decimal(str(risk["max_leverage"]))
         self.min_data_quality_score = Decimal(str(risk["min_data_quality_score"]))
         self.min_opportunity_score = Decimal(str(risk["min_opportunity_score"]))
         self.min_confidence_score = Decimal(str(risk["min_confidence_score"]))
@@ -61,6 +68,11 @@ class RiskConfig:
             "max_single_opportunity_risk_fraction",
             "max_portfolio_risk_fraction",
             "max_drawdown_fraction",
+            "max_gross_exposure_fraction",
+            "max_single_allocation_fraction",
+            "fractional_kelly",
+            "min_volatility_scale",
+            "ruin_floor_fraction",
             "min_data_quality_score",
             "min_opportunity_score",
             "min_confidence_score",
@@ -68,6 +80,10 @@ class RiskConfig:
             value = getattr(self, name)
             if not Decimal("0") <= value <= Decimal("1"):
                 raise ValueError(f"{name} must be between 0 and 1")
+        if self.target_annualized_volatility <= 0:
+            raise ValueError("target_annualized_volatility must be positive")
+        if self.max_leverage <= 0:
+            raise ValueError("max_leverage must be positive")
 
 
 @lru_cache(maxsize=1)

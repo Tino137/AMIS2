@@ -7,3 +7,10 @@ risk:
   min_confidence_score: 0.70
   unknown_regime_blocks_execution: true
   stale_data_seconds: 30
+  max_gross_exposure_fraction: 0.80
+  max_single_allocation_fraction: 0.20
+  fractional_kelly: 0.50
+  target_annualized_volatility: 0.12
+  min_volatility_scale: 0.25
+  ruin_floor_fraction: 0.20
+  max_leverage: 1.00
