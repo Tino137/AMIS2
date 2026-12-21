@@ -39,3 +39,44 @@ def evaluate_opportunity_risk(
     if composite_score < min_opportunity_score:
         reasons.append("composite opportunity score is below threshold")
     return RiskDecision(allowed=not reasons, reasons=reasons)
+
+
+
+def evaluate_portfolio_constraints(
+    *,
+    equity: Decimal,
+    current_portfolio_risk: Decimal,
+    proposed_risk: Decimal,
+    current_gross_exposure: Decimal,
+    proposed_notional: Decimal,
+    current_drawdown: Decimal,
+    max_portfolio_risk_fraction: Decimal,
+    max_gross_exposure_fraction: Decimal,
+    max_drawdown_fraction: Decimal,
+) -> RiskDecision:
+    reasons: list[str] = []
+    if equity <= 0:
+        raise ValueError("equity must be positive")
+    if min(
+        current_portfolio_risk,
+        proposed_risk,
+        current_gross_exposure,
+        proposed_notional,
+    ) < 0:
+        raise ValueError("risk and exposure amounts cannot be negative")
+    for name, value in {
+        "current_drawdown": current_drawdown,
+        "max_portfolio_risk_fraction": max_portfolio_risk_fraction,
+        "max_gross_exposure_fraction": max_gross_exposure_fraction,
+        "max_drawdown_fraction": max_drawdown_fraction,
+    }.items():
+        if not Decimal("0") <= value <= Decimal("1"):
+            raise ValueError(f"{name} must be between 0 and 1")
+
+    if current_drawdown >= max_drawdown_fraction:
+        reasons.append("maximum drawdown circuit breaker is active")
+    if (current_portfolio_risk + proposed_risk) / equity > max_portfolio_risk_fraction:
+        reasons.append("proposed trade exceeds maximum portfolio risk budget")
+    if (current_gross_exposure + proposed_notional) / equity > max_gross_exposure_fraction:
+        reasons.append("proposed trade exceeds maximum gross exposure")
+    return RiskDecision(allowed=not reasons, reasons=reasons)
