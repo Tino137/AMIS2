@@ -43,7 +43,7 @@ def test_postgres_schema_ingestion_idempotency_and_discovery() -> None:
         now = datetime.now(timezone.utc).replace(microsecond=0)
         observations = []
         for index in range(20):
-            close = Decimal("100") + Decimal(index * 3)
+            close = Decimal("100") + Decimal(index * 2)
             observations.append(
                 ObservationInput(
                     source="postgres-integration-test",
