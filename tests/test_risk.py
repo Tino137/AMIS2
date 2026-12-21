@@ -44,3 +44,40 @@ def test_risk_rejects_low_data_quality_and_confidence() -> None:
     )
     assert decision.allowed is False
     assert len(decision.reasons) == 2
+
+
+
+def test_portfolio_governor_blocks_excess_gross_exposure() -> None:
+    from amis.risk import evaluate_portfolio_constraints
+
+    decision = evaluate_portfolio_constraints(
+        equity=Decimal("10000"),
+        current_portfolio_risk=Decimal("500"),
+        proposed_risk=Decimal("100"),
+        current_gross_exposure=Decimal("7000"),
+        proposed_notional=Decimal("1500"),
+        current_drawdown=Decimal("0.05"),
+        max_portfolio_risk_fraction=Decimal("0.10"),
+        max_gross_exposure_fraction=Decimal("0.80"),
+        max_drawdown_fraction=Decimal("0.15"),
+    )
+    assert decision.allowed is False
+    assert any("gross exposure" in reason for reason in decision.reasons)
+
+
+def test_portfolio_drawdown_circuit_breaker_blocks_new_risk() -> None:
+    from amis.risk import evaluate_portfolio_constraints
+
+    decision = evaluate_portfolio_constraints(
+        equity=Decimal("10000"),
+        current_portfolio_risk=Decimal("200"),
+        proposed_risk=Decimal("50"),
+        current_gross_exposure=Decimal("4000"),
+        proposed_notional=Decimal("500"),
+        current_drawdown=Decimal("0.16"),
+        max_portfolio_risk_fraction=Decimal("0.10"),
+        max_gross_exposure_fraction=Decimal("0.80"),
+        max_drawdown_fraction=Decimal("0.15"),
+    )
+    assert decision.allowed is False
+    assert any("drawdown circuit breaker" in reason for reason in decision.reasons)
