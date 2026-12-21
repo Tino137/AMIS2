@@ -39,11 +39,11 @@ class CsvMarketDataProvider:
     def __init__(
         self,
         path: str | Path,
+        asset_class: AssetClass,
         name: str = "csv",
-        asset_class: AssetClass = "equity",
         venue: str = "UNKNOWN",
         timeframe: str = "1d",
-        quote_currency: str | None = "USD",
+        quote_currency: str | None = None,
         volume_type: VolumeType | None = None,
     ) -> None:
         self.path = Path(path)
@@ -108,6 +108,7 @@ class JsonRestMarketDataProvider:
     def __init__(
         self,
         endpoint: str,
+        asset_class: AssetClass,
         token: str | None = None,
         name: str = "rest",
         timeout_seconds: float = 5.0,
