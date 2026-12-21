@@ -112,10 +112,9 @@ class JsonRestMarketDataProvider:
         token: str | None = None,
         name: str = "rest",
         timeout_seconds: float = 5.0,
-        asset_class: AssetClass = "equity",
         venue: str = "UNKNOWN",
         timeframe: str = "1d",
-        quote_currency: str | None = "USD",
+        quote_currency: str | None = None,
         volume_type: VolumeType | None = None,
     ) -> None:
         if not endpoint.lower().startswith("https://"):
