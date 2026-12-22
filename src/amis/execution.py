@@ -39,6 +39,10 @@ class OrderIntent:
     order_type: str
     limit_price: Decimal | None
     idempotency_key: str
+    risk_amount: Decimal = Decimal("0")
+    notional_amount: Decimal = Decimal("0")
+    factor_exposures: tuple[tuple[str, Decimal], ...] = ()
+    correlation_clusters: tuple[tuple[str, Decimal], ...] = ()
 
     def __post_init__(self) -> None:
         if not self.strategy_id or not self.instrument_id or not self.idempotency_key:
@@ -47,6 +51,10 @@ class OrderIntent:
             raise ValueError("quantity must be positive")
         if self.limit_price is not None and self.limit_price <= 0:
             raise ValueError("limit_price must be positive")
+        if self.risk_amount < 0 or self.notional_amount < 0:
+            raise ValueError("risk and notional amounts cannot be negative")
+        if any(not key or value < 0 for key, value in self.factor_exposures + self.correlation_clusters):
+            raise ValueError("factor and correlation exposures must have non-empty keys and non-negative amounts")
 
 
 @dataclass(frozen=True)
@@ -110,6 +118,10 @@ def intent_digest(intent: OrderIntent) -> str:
         "order_type": intent.order_type,
         "limit_price": str(intent.limit_price) if intent.limit_price is not None else None,
         "idempotency_key": intent.idempotency_key,
+        "risk_amount": str(intent.risk_amount),
+        "notional_amount": str(intent.notional_amount),
+        "factor_exposures": [(key, str(value)) for key, value in intent.factor_exposures],
+        "correlation_clusters": [(key, str(value)) for key, value in intent.correlation_clusters],
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
