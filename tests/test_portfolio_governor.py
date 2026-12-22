@@ -4,6 +4,7 @@ from decimal import Decimal
 import pytest
 
 from amis.execution import OrderIntent, OrderSide
+from amis.risk_controls import Exposure
 from amis.portfolio_governor import (
     GovernorPolicy, GovernorRejected, PortfolioGovernorService, PortfolioState,
 )
@@ -71,3 +72,17 @@ def test_governor_rejects_portfolio_version_race():
     governor = PortfolioGovernorService(StateProvider(make_state()), GovernorPolicy())
     with pytest.raises(GovernorRejected, match="version"):
         governor.authorize(make_intent(), "old-version")
+
+def test_governor_rejects_high_pairwise_correlation_cluster():
+    state = make_state(
+        positions=(Exposure("QQQ", Decimal("1"), Decimal("100"), {"USD": Decimal("50")}),),
+        pairwise_correlations=(("QQQ", "SPY", Decimal("0.90")),),
+    )
+    intent = make_intent(
+        risk_amount=Decimal("2"),
+        factor_exposures=(("USD", Decimal("50")),),
+        correlation_clusters=tuple(),
+    )
+    governor = PortfolioGovernorService(StateProvider(state), GovernorPolicy())
+    with pytest.raises(GovernorRejected, match="correlated cluster"):
+        governor.authorize(intent, "portfolio-v1")
