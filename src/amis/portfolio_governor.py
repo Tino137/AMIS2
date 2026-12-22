@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Protocol
 
 from .execution import GovernorApproval, OrderIntent, intent_digest
-from .risk_controls import Exposure, RiskLimits, correlation_and_factor_gate
+from .risk_controls import Exposure, RiskLimits, correlation_and_factor_gate, feed_health_gate, net_expected_value
 
 
 @dataclass(frozen=True)
@@ -21,6 +21,9 @@ class PortfolioState:
     correlation_exposures: tuple[tuple[str, Decimal], ...]
     positions: tuple[Exposure, ...] = ()
     pairwise_correlations: tuple[tuple[str, str, Decimal], ...] = ()
+    feed_last_received_at: datetime | None = None
+    feed_source_healthy: bool = False
+    feed_sequence_gap: bool = True
 
 
 class PortfolioStateProvider(Protocol):
@@ -38,6 +41,7 @@ class GovernorPolicy:
     max_correlation_cluster_fraction: Decimal = Decimal("0.20")
     max_pairwise_correlation: Decimal = Decimal("0.75")
     max_state_age_seconds: int = 10
+    max_market_data_age_seconds: int = 30
     approval_ttl_seconds: int = 5
 
 
@@ -68,6 +72,37 @@ class PortfolioGovernorService:
             raise GovernorRejected("portfolio state is stale")
         if state.equity <= 0:
             raise GovernorRejected("portfolio equity must be positive")
+        if state.feed_last_received_at is None:
+            raise GovernorRejected("market-data heartbeat unavailable")
+        feed_decision = feed_health_gate(
+            observed_at=state.feed_last_received_at,
+            received_at=now,
+            max_age_seconds=self._policy.max_market_data_age_seconds,
+            source_healthy=state.feed_source_healthy,
+            sequence_gap=state.feed_sequence_gap,
+        )
+        if not feed_decision.allowed:
+            raise GovernorRejected("; ".join(feed_decision.reasons))
+        if intent.economics is None:
+            raise GovernorRejected("cost-adjusted trade economics are missing")
+        economics = intent.economics
+        try:
+            net_ev = net_expected_value(
+                probability_win=economics.probability_win,
+                gross_win=economics.gross_win,
+                probability_loss=economics.probability_loss,
+                gross_loss=economics.gross_loss,
+                spread=economics.spread,
+                commission=economics.commission,
+                slippage=economics.slippage,
+                funding=economics.funding,
+                borrow=economics.borrow,
+                market_impact=economics.market_impact,
+            )
+        except ValueError as exc:
+            raise GovernorRejected("invalid trade economics") from exc
+        if net_ev <= 0:
+            raise GovernorRejected("cost-adjusted expected value must be positive")
         if intent.risk_amount <= 0 or intent.notional_amount <= 0:
             raise GovernorRejected("order must include positive risk and notional estimates")
         if intent.risk_amount / state.equity > self._policy.max_single_risk_fraction:
