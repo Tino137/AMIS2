@@ -26,10 +26,10 @@ PAYLOAD = {
     "description": "A test opportunity with sufficient evidence and controlled downside.",
     "asset_or_counterparty": "Test Supplier",
     "capital_required": "1000",
-    "potential_profit": "300",
+    "potential_profit": "510",
     "probability_success": "0.8",
     "probability_failure": "0.2",
-    "failure_loss": "10",
+    "failure_loss": "1",
     "execution_cost": "5",
     "time_to_completion_hours": "24",
     "liquidity_score": "0.9",
@@ -37,7 +37,7 @@ PAYLOAD = {
     "risk_score": "0.1",
     "execution_complexity_score": "0.1",
     "confidence_score": "0.9",
-    "data_quality_score": "0.95",
+    "data_quality_score": "0.99",
     "evidence": [{"source": "internal-test", "claim": "Test evidence", "reliability_score": "0.9"}],
 }
 
@@ -69,7 +69,7 @@ def test_create_get_list_and_decide() -> None:
         )
         assert created.status_code == 201
         body = created.json()
-        assert Decimal(body["expected_value"]) == Decimal("233.00000000")
+        assert Decimal(body["expected_value"]) == Decimal("402.80000000")
         assert body["status"] == "discovered"
 
         replay = client.post(
