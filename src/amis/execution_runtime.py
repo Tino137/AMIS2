@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from .execution import AccountSnapshot, ExecutionGateway, PaperBroker
 from .portfolio_governor import (
-    GovernorPolicy, PortfolioGovernorService, PortfolioState, PortfolioStateProvider,
+    GovernorPolicy, PortfolioGovernorService, PortfolioState,
 )
 
 
