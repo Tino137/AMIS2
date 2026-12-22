@@ -82,9 +82,6 @@ class MarketObservation(Base):
     quality_score: Mapped[Decimal] = mapped_column(Numeric(8, 6), nullable=False)
     quality_flags: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     ingested_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), server_default=func.now()
-    )
-    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
