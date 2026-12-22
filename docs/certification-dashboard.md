@@ -84,3 +84,27 @@ The following remediation has been implemented on `engineering/risk-execution-co
 - CI is not a substitute for a historical data audit or a persistent production database audit.
 
 **Certification decision remains NOT CERTIFIED.** Gate 1 is under active remediation. Do not advance to Gate 2 until actual historical data and source provenance are available, the relevant audit is run, and the final CI run for the current branch head passes.
+
+
+## Latest engineering verification
+
+**Verified branch commit:** `b969fe3c61477ade3ca09c6656c0c6d644296b28`  
+**GitHub Actions run:** `50999327569` — SUCCESS  
+**Run URL:** https://github.com/Tino137/AMIS2/actions/runs/50999327569
+
+The successful run executed and passed:
+
+- Gitleaks secret scan
+- Ruff
+- Mypy
+- pip-audit dependency security audit
+- PostgreSQL 16.16 connectivity
+- Alembic migrations through `0005_price_adjustment_provenance`
+- PostgreSQL custom-format backup and restore check
+- Complete automated test suite, including PostgreSQL integration
+
+This verifies the current branch commit in an ephemeral CI environment. It does not certify historical dataset coverage, provider licensing or entitlements, production deployment, external broker connectivity, offsite backups, or live operations.
+
+PR #10 remains open and unmerged into `main`. The branch implementation is tested; it is not yet merged or deployed.
+
+**Gate 1 decision: NOT CERTIFIED.** Engineering remediation and its CI suite now pass. The remaining decisive blocker is real, licensed historical data plus independently verifiable source and corporate-action provenance, followed by a reproducible audit of actual imported coverage and quality.
