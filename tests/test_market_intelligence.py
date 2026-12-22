@@ -150,7 +150,7 @@ def test_csv_provider_reads_real_csv(tmp_path) -> None:
 
     csv_path = tmp_path / "market.csv"
     csv_path.write_text(
-        "timestamp,symbol,open,high,low,close,volume\n2026-10-08T06:00:00Z,CSV-USD,10,12,9,11,20\n",
+        "timestamp,symbol,open,high,low,close,volume,price_adjustment\n2026-10-08T06:00:00Z,CSV-USD,10,12,9,11,20,split_adjusted\n",
         encoding="utf-8",
     )
     records = CsvMarketDataProvider(csv_path, asset_class="equity", quote_currency="USD").fetch("CSV-USD")
@@ -159,6 +159,7 @@ def test_csv_provider_reads_real_csv(tmp_path) -> None:
     assert records[0].close == Decimal("11")
     assert records[0].asset_class == "equity"
     assert records[0].volume_type == "shares"
+    assert records[0].price_adjustment == "split_adjusted"
 
 
 def test_csv_provider_rejects_missing_columns(tmp_path) -> None:
