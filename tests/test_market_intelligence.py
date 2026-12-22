@@ -278,3 +278,69 @@ def test_asset_class_is_part_of_market_observation_identity() -> None:
     assert response.status_code == 200, response.text
     assert response.json()["accepted"] == 2
     assert response.json()["duplicates"] == 0
+
+
+def test_stale_latest_bar_cannot_generate_actionable_discovery() -> None:
+    observations = bars(symbol="STALE-USD", count=20)
+    stale_shift = timedelta(hours=3)
+    for item in observations:
+        item["observed_at"] = (
+            datetime.fromisoformat(str(item["observed_at"])) - stale_shift
+        ).isoformat()
+    with TestClient(app) as client:
+        ingest = client.post(
+            "/v1/market/observations",
+            json={"observations": observations},
+            headers=API_HEADERS,
+        )
+        assert ingest.status_code == 200, ingest.text
+        assert ingest.json()["accepted"] == 20
+        discovery = client.post(
+            "/v1/discovery/STALE-USD?asset_class=equity&venue=TEST&timeframe=5m",
+            headers=API_HEADERS,
+        )
+        assert discovery.status_code == 200, discovery.text
+        assert discovery.json() == []
+
+
+def test_market_observation_records_ingestion_timestamp() -> None:
+    item = bars(symbol="PROVENANCE-USD", count=1)[0]
+    with TestClient(app) as client:
+        response = client.post(
+            "/v1/market/observations",
+            json={"observations": [item]},
+            headers=API_HEADERS,
+        )
+        assert response.status_code == 200, response.text
+    with SessionLocal() as session:
+        record = session.scalar(
+            select(MarketObservation).where(MarketObservation.symbol == "PROVENANCE-USD")
+        )
+        assert record is not None
+        assert record.ingested_at is not None
+        assert record.ingested_at.tzinfo is not None
+        assert record.ingested_at >= record.observed_at
+
+
+def test_non_future_contract_metadata_is_rejected() -> None:
+    import pytest
+    from amis.market_schemas import ObservationInput
+
+    with pytest.raises(ValueError, match="only valid for futures"):
+        ObservationInput(
+            source="equity-test",
+            asset_class="equity",
+            venue="NYSE",
+            symbol="ABC",
+            timeframe="1d",
+            quote_currency="USD",
+            volume_type="shares",
+            expiry_date="2027-03-19",
+            contract_multiplier="50",
+            observed_at=datetime.now(timezone.utc),
+            open="10",
+            high="11",
+            low="9",
+            close="10",
+            volume="100",
+        )
