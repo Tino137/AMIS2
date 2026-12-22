@@ -47,7 +47,8 @@ def send_critical_alert(message: str) -> bool:
                       headers={"Content-Type": "application/json"}, method="POST")
     try:
         with urlopen(request, timeout=5) as response:
-            return 200 <= response.status < 300
+            status = int(response.status)
+            return 200 <= status < 300
     except OSError:
         logger.exception("critical alert delivery failed")
         return False
