@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 AssetClass = Literal["equity", "forex", "crypto", "future", "etf", "index", "commodity"]
 VolumeType = Literal["shares", "contracts", "base", "quote", "tick", "none", "units"]
+PriceAdjustment = Literal["raw", "split_adjusted", "total_return_adjusted", "not_applicable", "unknown"]
 
 
 class ObservationInput(BaseModel):
@@ -21,6 +22,7 @@ class ObservationInput(BaseModel):
     timeframe: str = Field(default="1d", pattern=r"^(1m|5m|15m|30m|1h|4h|1d|1w|1mo)$")
     quote_currency: str | None = Field(default=None, min_length=3, max_length=12)
     volume_type: VolumeType
+    price_adjustment: PriceAdjustment = "unknown"
     expiry_date: date | None = None
     contract_multiplier: Decimal | None = Field(default=None, gt=Decimal("0"))
     observed_at: datetime
@@ -48,6 +50,10 @@ class ObservationInput(BaseModel):
             raise ValueError("high must be >= open, close, and low")
         if self.low > min(self.open, self.close, self.high):
             raise ValueError("low must be <= open, close, and high")
+        if self.asset_class in {"equity", "etf"} and self.price_adjustment == "not_applicable":
+            raise ValueError("equities and ETFs require explicit price-adjustment semantics")
+        if self.asset_class not in {"equity", "etf"} and self.price_adjustment in {"raw", "split_adjusted", "total_return_adjusted"}:
+            raise ValueError("price-adjustment semantics apply only to equities and ETFs")
         if self.asset_class == "future" and (
             self.expiry_date is None or self.contract_multiplier is None
         ):
