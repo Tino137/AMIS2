@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .market_models import MarketObservation
+from .market_models import CorporateAction, MarketObservation
 from .market_quality import observation_is_fresh
 
 
@@ -73,6 +73,45 @@ def audit_market_data(
             (row.asset_class, row.venue, row.symbol, row.timeframe, observed)
         ].add(row.source)
 
+    actions = list(session.scalars(
+        select(CorporateAction).order_by(
+            CorporateAction.source,
+            CorporateAction.asset_class,
+            CorporateAction.venue,
+            CorporateAction.symbol,
+            CorporateAction.action_type,
+            CorporateAction.effective_date,
+        )
+    ))
+    action_counts: Counter[str] = Counter()
+    action_groups: dict[tuple[str, str, str, str, str], list[CorporateAction]] = defaultdict(list)
+    for action in actions:
+        action_counts[action.action_type] += 1
+        action_groups[
+            (
+                action.source,
+                action.asset_class,
+                action.venue,
+                action.symbol,
+                action.action_type,
+            )
+        ].append(action)
+
+    action_reports = [
+        {
+            "source": source,
+            "asset_class": asset_class,
+            "venue": venue,
+            "symbol": symbol,
+            "action_type": action_type,
+            "event_count": len(events),
+            "first_effective_date": min(event.effective_date for event in events).isoformat(),
+            "last_effective_date": max(event.effective_date for event in events).isoformat(),
+        }
+        for (source, asset_class, venue, symbol, action_type), events
+        in sorted(action_groups.items())
+    ]
+
     group_reports: list[dict[str, Any]] = []
     stale_latest = 0
     potential_intraday_gaps = 0
@@ -125,6 +164,9 @@ def audit_market_data(
         "source_counts": dict(sorted(source_counts.items())),
         "asset_class_counts": dict(sorted(asset_counts.items())),
         "price_adjustment_counts": dict(sorted(adjustment_counts.items())),
+        "corporate_action_count": len(actions),
+        "corporate_action_counts": dict(sorted(action_counts.items())),
+        "corporate_action_series": action_reports,
         "quality_flag_counts": dict(sorted(quality_flag_counts.items())),
         "integrity_checks": {
             "invalid_ohlc_records": invalid_ohlc,
