@@ -95,4 +95,4 @@ The GitHub Actions workflow exercises Ruff, Mypy, dependency auditing, PostgreSQ
 
 The API rate limiter is process-local and requires a shared limiter before horizontally scaled public deployment. Historical coverage, corporate-action factors, exchange-specific futures rolls, walk-forward research and economic viability require real licensed datasets and separate evidence.
 
-The six-gate certification ledger is maintained in `docs/certification-dashboard.md`. AMIS must not advance a gate on code presence alone.
+The six-gate certification ledger is maintained in `docs/certification-dashboard.md`. Run `PYTHONPATH=src python scripts/audit_market_data.py` to generate a reproducible database coverage/provenance report. Its gap candidates require venue-calendar review; it cannot certify expected coverage without a known universe and session calendar. AMIS must not advance a gate on code presence alone.
