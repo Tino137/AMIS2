@@ -47,7 +47,7 @@ def test_migration_upgrade_and_current() -> None:
         check=False,
     )
     assert current.returncode == 0
-    assert "0004_market_data_integrity" in current.stdout
+    assert "0005_price_adjustment_provenance" in current.stdout
     db.unlink(missing_ok=True)
 
 
