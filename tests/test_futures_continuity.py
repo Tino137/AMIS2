@@ -143,6 +143,8 @@ def test_continuous_futures_splicer_is_exposed_through_authenticated_api() -> No
             params=[
                 ("contract_symbols", "ESH26"),
                 ("contract_symbols", "ESZ26"),
+                ("source", "roll-test"),
+                ("timeframe", "1d"),
                 ("roll_days_before_expiry", "5"),
             ],
             headers=headers,
