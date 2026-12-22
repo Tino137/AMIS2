@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import Protocol
 
 from .execution import GovernorApproval, OrderIntent, intent_digest
+from .risk_controls import Exposure, RiskLimits, correlation_and_factor_gate
 
 
 @dataclass(frozen=True)
@@ -18,6 +19,8 @@ class PortfolioState:
     drawdown_fraction: Decimal
     factor_exposures: tuple[tuple[str, Decimal], ...]
     correlation_exposures: tuple[tuple[str, Decimal], ...]
+    positions: tuple[Exposure, ...] = ()
+    pairwise_correlations: tuple[tuple[str, str, Decimal], ...] = ()
 
 
 class PortfolioStateProvider(Protocol):
@@ -32,7 +35,8 @@ class GovernorPolicy:
     max_drawdown_fraction: Decimal = Decimal("0.05")
     max_leverage: Decimal = Decimal("1.0")
     max_factor_exposure_fraction: Decimal = Decimal("0.25")
-    max_correlation_cluster_fraction: Decimal = Decimal("0.25")
+    max_correlation_cluster_fraction: Decimal = Decimal("0.20")
+    max_pairwise_correlation: Decimal = Decimal("0.75")
     max_state_age_seconds: int = 10
     approval_ttl_seconds: int = 5
 
@@ -87,6 +91,39 @@ class PortfolioGovernorService:
             clusters[key] = clusters.get(key, Decimal("0")) + value
         if any(value / state.equity > self._policy.max_correlation_cluster_fraction for value in clusters.values()):
             raise GovernorRejected("correlation-cluster exposure limit exceeded")
+
+        # Reuse the research risk-control correlation gate at the actual order boundary.
+        normalized_positions = [
+            Exposure(
+                name=position.name,
+                stop_risk=position.stop_risk / state.equity,
+                notional=position.notional / state.equity,
+                factors={key: value / state.equity for key, value in position.factors.items()},
+            )
+            for position in state.positions
+        ]
+        proposed_exposure = Exposure(
+            name=intent.instrument_id,
+            stop_risk=intent.risk_amount / state.equity,
+            notional=intent.notional_amount / state.equity,
+            factors={key: value / state.equity for key, value in intent.factor_exposures},
+        )
+        correlation_map = {
+            (left, right): value for left, right, value in state.pairwise_correlations
+        }
+        correlation_decision = correlation_and_factor_gate(
+            normalized_positions,
+            proposed_exposure,
+            correlation_map,
+            Decimal("1"),
+            RiskLimits(
+                max_position_risk=self._policy.max_single_risk_fraction,
+                max_factor_exposure=self._policy.max_factor_exposure_fraction,
+                max_pairwise_correlation=self._policy.max_pairwise_correlation,
+            ),
+        )
+        if not correlation_decision.allowed:
+            raise GovernorRejected("; ".join(correlation_decision.reasons))
 
         return GovernorApproval(
             approval_id=f"pg-{state.version}-{now.timestamp()}",
