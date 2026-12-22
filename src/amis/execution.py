@@ -155,19 +155,23 @@ class ExecutionGateway:
         self._mode = mode
         self._approval_max_age = timedelta(seconds=approval_max_age_seconds)
         self._submitted: dict[str, BrokerOrder] = {}
+        self._submitted_intents: dict[str, str] = {}
 
     def submit(self, intent: OrderIntent, *, portfolio_version: str) -> BrokerOrder:
         if self._mode is not ExecutionMode.PAPER_ONLY:
             raise ExecutionRejected("execution mode is not paper-only")
+        digest = intent_digest(intent)
         existing = self._submitted.get(intent.idempotency_key)
         if existing is not None:
+            if self._submitted_intents.get(intent.idempotency_key) != digest:
+                raise ExecutionRejected("idempotency key was reused for a different order intent")
             return existing
 
-        # Query broker before retrying after an ambiguous prior outcome.
+        # A broker-side order without a durable local intent ledger is ambiguous.
+        # Never blindly treat it as a replay or submit another order.
         broker_existing = self._broker.get_order(intent.idempotency_key)
         if broker_existing is not None:
-            self._submitted[intent.idempotency_key] = broker_existing
-            return broker_existing
+            raise ExecutionRejected("existing broker order requires reconciliation before retry")
 
         try:
             approval = self._governor.authorize(intent, portfolio_version)
@@ -189,11 +193,14 @@ class ExecutionGateway:
             raise ExecutionRejected("governor approval is stale")
         if intent.quantity > approval.max_quantity:
             raise ExecutionRejected("order quantity exceeds governor approval")
-        if intent.limit_price is not None and intent.quantity * intent.limit_price > approval.max_notional:
+        if intent.notional_amount > approval.max_notional:
             raise ExecutionRejected("order notional exceeds governor approval")
+        if intent.limit_price is not None and intent.quantity * intent.limit_price > approval.max_notional:
+            raise ExecutionRejected("limit-price notional exceeds governor approval")
 
         order = self._broker.submit_order(intent, intent.idempotency_key)
         self._submitted[intent.idempotency_key] = order
+        self._submitted_intents[intent.idempotency_key] = digest
         return order
 
 
