@@ -4,6 +4,8 @@
 
 Twelve Data is the initial primary source for the AMIS personal/internal-use pilot. Its current individual-plan page describes Basic as a free testing/side-project tier with 8 API credits per minute and 800 per day, while Grow starts at 55 API credits per minute and includes 20+ markets plus end-of-day global equities and ETFs. The currently displayed Grow entry price is USD 29/month when billed monthly. Confirm actual symbol, exchange, endpoint and historical-depth entitlement in the account before a bulk import.
 
+The `/splits` and `/dividends` endpoints are Grow (individual) / Venture (business) and above, each costing 20 API credits per symbol. The Basic tier therefore cannot complete the corporate-action evidence requirement. At the currently displayed Grow entry tier (55 API credits/minute), a symbol requires 40 credits to retrieve both event histories. For an eight-symbol pilot, budget 320 credits for corporate actions, in addition to the OHLCV history requests. Do not upgrade or purchase without the account holder's explicit decision.
+
 Official references:
 
 - Plans and use rights: https://twelvedata.com/pricing
@@ -11,6 +13,8 @@ Official references:
 - Historical date-range requests: https://support.twelvedata.com/en/articles/5214728-getting-historical-data
 - Historical coverage by interval: https://support.twelvedata.com/en/articles/5656039-how-to-get-historical-prices
 - Price-adjustment semantics: https://support.twelvedata.com/en/articles/5179064-are-the-prices-adjusted
+- Dividends endpoint and response fields: https://twelvedata.com/docs/fundamentals/dividends
+- Splits endpoint and response fields: https://twelvedata.com/docs/fundamentals/splits
 
 The individual plans are for internal use; data must not be shown outside the user/team/systems covered by the plan. If AMIS is later offered to customers, users, clients, or the public, stop using an individual plan and obtain the appropriate business licence and exchange rights. Retention is subject to the active subscription and third-party provider restrictions. Re-check the current contract before production use.
 
@@ -54,11 +58,22 @@ AMIS_ENV=development PYTHONPATH=src python scripts/import_twelvedata_history.py 
 
 After checking the returned symbol, date range, adjustment label and bar count, rerun the same command without `--dry-run` to persist the observations. Repeat for each explicitly approved instrument. For FX, use `--asset-class forex`, `--venue FX`, and the pair's quote currency (for example, USD for EUR/USD).
 
+For each equity/ETF, fetch and persist corporate-action events. The two endpoints require Grow or higher:
+
+```bash
+PYTHONPATH=src python scripts/import_twelvedata_corporate_actions.py \
+  --symbol AAPL --asset-class equity --venue NASDAQ --dry-run
+```
+
+After verifying the event counts and dates, rerun without `--dry-run` to persist them. The importer stores split ratios/factors and dividend ex-dates, amounts, currencies, payment/record/declaration dates, and payout types. Re-running is idempotent.
+
 Then run the database audit:
 
 ```bash
 PYTHONPATH=src python scripts/audit_market_data.py > market-data-audit.json
 ```
+
+The JSON report includes corporate-action event counts and per-symbol date coverage in addition to OHLCV provenance and integrity results.
 
 Preserve the JSON output with the import manifest, provider plan/entitlement evidence, exact import command parameters, commit SHA and database snapshot identifier. The audit's intraday gap candidates still require an exchange/session calendar; they are not confirmed missing bars.
 
@@ -66,13 +81,14 @@ Preserve the JSON output with the import manifest, provider plan/entitlement evi
 
 Do not certify Gate 1 until all of the following are recorded:
 
-1. Provider account plan and applicable internal-use/data-retention rights.
+1. Provider account plan and applicable internal-use/data-retention rights; Grow or higher is required for Twelve Data split/dividend events.
 2. Successful authenticated dry-run for every configured symbol and timeframe.
 3. Actual imported record counts and first/last observed timestamps per symbol.
 4. Source, asset class, venue, timeframe, quote currency, adjustment semantics and ingestion timestamps persisted for every observation.
-5. Duplicate, invalid OHLCV, future timestamp, stale-series and cross-source overlap audit results.
-6. Corporate-action factors reconciled against an independent event source for equities/ETFs.
-7. Expected bars reconciled against a defined instrument universe and exchange/session calendars.
-8. Futures history and roll continuity separately verified before any futures series is admitted to research.
+5. Split and dividend events persisted with source provenance, ex/effective dates and raw provider factors.
+6. Duplicate, invalid OHLCV, future timestamp, stale-series, corporate-action coverage and cross-source overlap audit results.
+7. Split adjustment factors reconciled against an independent event source and raw-versus-adjusted price evidence.
+8. Expected bars reconciled against a defined instrument universe and exchange/session calendars.
+9. Futures history and roll continuity separately verified before any futures series is admitted to research.
 
 A successful import is not by itself a Gate 1 pass. Coverage, point-in-time integrity, corporate actions and instrument/session calendars must also be independently reconciled.
