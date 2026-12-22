@@ -46,6 +46,7 @@ def ingest_observations(session: Session, batch: ObservationBatch) -> Observatio
             timeframe=item.timeframe,
             quote_currency=item.quote_currency,
             volume_type=item.volume_type,
+            price_adjustment=item.price_adjustment,
             expiry_date=item.expiry_date,
             contract_multiplier=item.contract_multiplier,
             observed_at=item.observed_at,
