@@ -100,6 +100,7 @@ class FeatureResponse(BaseModel):
     timeframe: str
     quote_currency: str | None
     volume_type: str
+    price_adjustment: str
     count: int
     last_observed_at: datetime
     last_close: Decimal
