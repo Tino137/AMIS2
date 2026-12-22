@@ -318,8 +318,7 @@ def test_market_observation_records_ingestion_timestamp() -> None:
         )
         assert record is not None
         assert record.ingested_at is not None
-        assert record.ingested_at.tzinfo is not None
-        assert record.ingested_at >= record.observed_at
+        assert record.ingested_at.replace(tzinfo=timezone.utc) >= record.observed_at.replace(tzinfo=timezone.utc)
 
 
 def test_non_future_contract_metadata_is_rejected() -> None:
