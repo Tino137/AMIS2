@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import timezone
 from dataclasses import asdict
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
