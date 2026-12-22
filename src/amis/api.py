@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import asdict
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -21,6 +22,7 @@ from .market_schemas import (
     ObservationIngestResponse,
 )
 from .market_service import ingest_observations
+from .futures_continuity import FuturesContractBar, build_additively_back_adjusted_series
 from .features import calculate_features
 from .discovery import discover_candidates
 from .settings import get_settings, load_risk_config
@@ -181,6 +183,62 @@ def market_features(
             raise HTTPException(status_code=404, detail="market observations not found")
         rows.reverse()
         return FeatureResponse.model_validate(calculate_features(rows))
+
+
+@app.get(
+    "/v1/market/futures/continuous/{root_symbol}",
+    dependencies=[Depends(require_api_key), Depends(rate_limit)],
+    tags=["market-data"],
+)
+def continuous_futures_series(
+    root_symbol: str,
+    contract_symbols: list[str] = Query(..., min_length=2, max_length=12),
+    roll_days_before_expiry: int = Query(default=5, ge=0, le=60),
+) -> dict[str, object]:
+    requested = [symbol.strip() for symbol in contract_symbols]
+    if not root_symbol.strip() or len(set(requested)) != len(requested):
+        raise HTTPException(status_code=422, detail="root symbol and unique contract symbols are required")
+    with session_scope() as session:
+        rows = list(session.scalars(
+            select(MarketObservation).where(
+                MarketObservation.asset_class == "future",
+                MarketObservation.symbol.in_(requested),
+            ).order_by(MarketObservation.observed_at.asc())
+        ))
+    found = {row.symbol for row in rows}
+    missing = sorted(set(requested) - found)
+    if missing:
+        raise HTTPException(status_code=404, detail={"missing_contracts": missing})
+    bars = [
+        FuturesContractBar(
+            contract_symbol=row.symbol,
+            expiry_date=row.expiry_date,
+            observed_at=(
+                row.observed_at.replace(tzinfo=timezone.utc)
+                if row.observed_at.tzinfo is None
+                else row.observed_at
+            ),
+            open=row.open,
+            high=row.high,
+            low=row.low,
+            close=row.close,
+            volume=row.volume,
+        )
+        for row in rows
+        if row.expiry_date is not None
+    ]
+    try:
+        series, rolls = build_additively_back_adjusted_series(
+            bars, root_symbol=root_symbol, roll_days_before_expiry=roll_days_before_expiry
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {
+        "root_symbol": root_symbol.strip().upper(),
+        "adjustment_method": "additive_back_adjustment",
+        "bars": [asdict(item) for item in series],
+        "rolls": [asdict(item) for item in rolls],
+    }
 
 
 @app.post(
