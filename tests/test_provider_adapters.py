@@ -126,3 +126,65 @@ def test_fmp_historical_parses_eod() -> None:
     bars = adapter.fetch_bars("SPY")
     assert bars[0].close == Decimal("10.5")
     assert bars[0].price_adjustment == "unknown"
+
+
+
+def test_twelve_data_parses_split_factors_without_reinterpreting_them() -> None:
+    client = FakeClient(
+        {
+            "meta": {"symbol": "AAPL", "currency": "USD"},
+            "splits": [
+                {
+                    "date": "2020-08-31",
+                    "description": "4-for-1 split",
+                    "ratio": 0.25,
+                    "from_factor": 4,
+                    "to_factor": 1,
+                }
+            ],
+        }
+    )
+    adapter = TwelveDataAdapter("fake", client=client)
+    events = adapter.fetch_splits("AAPL")
+    query = parse_qs(urlparse(client.url).query)
+    assert query["range"] == ["full"]
+    assert len(events) == 1
+    assert events[0].effective_date == date(2020, 8, 31)
+    assert events[0].ratio == Decimal("0.25")
+    assert events[0].from_factor == Decimal("4")
+    assert events[0].to_factor == Decimal("1")
+
+
+def test_twelve_data_parses_dividend_ex_date_and_unadjusted_amount() -> None:
+    client = FakeClient(
+        {
+            "meta": {"symbol": "AAPL", "currency": "USD"},
+            "dividends": [
+                {
+                    "ex_date": "2021-08-06",
+                    "amount": 0.22,
+                    "payment_date": "2021-08-12",
+                    "record_date": "2021-08-09",
+                    "declaration_date": "2021-07-27",
+                    "type": "regular",
+                }
+            ],
+        }
+    )
+    adapter = TwelveDataAdapter("fake", client=client)
+    events = adapter.fetch_dividends("AAPL")
+    query = parse_qs(urlparse(client.url).query)
+    assert query["adjust"] == ["false"]
+    assert len(events) == 1
+    assert events[0].effective_date == date(2021, 8, 6)
+    assert events[0].amount == Decimal("0.22")
+    assert events[0].currency == "USD"
+    assert events[0].payment_date == date(2021, 8, 12)
+
+
+def test_twelve_data_rejects_dividends_without_currency_metadata() -> None:
+    adapter = TwelveDataAdapter(
+        "fake", client=FakeClient({"dividends": [{"ex_date": "2021-08-06", "amount": 0.22}]})
+    )
+    with pytest.raises(ProviderError, match="currency metadata"):
+        adapter.fetch_dividends("AAPL")
