@@ -91,3 +91,16 @@ def test_live_mode_cannot_be_constructed() -> None:
     from amis.execution import ExecutionMode
     with pytest.raises(ValueError):
         ExecutionGateway(AllowGovernor(), make_broker(), mode=ExecutionMode.LIVE_DISABLED)
+
+def test_idempotency_key_cannot_be_reused_for_different_intent() -> None:
+    paper = make_broker()
+    gateway = ExecutionGateway(AllowGovernor(), paper)
+    first = make_intent()
+    gateway.submit(first, portfolio_version="v1")
+    conflicting = OrderIntent(
+        first.strategy_id, first.instrument_id, first.asset_class, first.side,
+        Decimal("2"), first.order_type, first.limit_price, first.idempotency_key,
+    )
+    with pytest.raises(ExecutionRejected, match="reused"):
+        gateway.submit(conflicting, portfolio_version="v1")
+    assert paper.submit_count == 1
