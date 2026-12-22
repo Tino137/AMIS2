@@ -53,6 +53,7 @@ def test_postgres_schema_ingestion_idempotency_and_discovery() -> None:
                     timeframe="5m",
                     quote_currency="USD",
                     volume_type="shares",
+                    price_adjustment="split_adjusted",
                     observed_at=now - timedelta(minutes=(20 - index) * 5),
                     open=close,
                     high=close + Decimal("1"),
