@@ -93,4 +93,8 @@ class OpportunityService:
         )
         if not risk.allowed:
             return "NO_ACTION", risk.reasons
-        return "NO_ACTION", [\n            "legacy opportunity screening is not portfolio authorization",\n            "no authoritative account equity, open positions, factor exposures, or broker state is attached",\n            "execution authorization is fail-closed until the portfolio governor and broker reconciliation are integrated",\n        ]
+        return "NO_ACTION", [
+            "legacy opportunity screening is not portfolio authorization",
+            "no authoritative account equity, open positions, factor exposures, or broker state is attached",
+            "execution authorization is fail-closed until the portfolio governor and broker reconciliation are integrated",
+        ]
