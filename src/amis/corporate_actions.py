@@ -27,6 +27,11 @@ def _fingerprint(
         str(event.ratio) if event.ratio is not None else "",
         str(event.from_factor) if event.from_factor is not None else "",
         str(event.to_factor) if event.to_factor is not None else "",
+        event.description or "",
+        event.payment_date.isoformat() if event.payment_date is not None else "",
+        event.record_date.isoformat() if event.record_date is not None else "",
+        event.declaration_date.isoformat() if event.declaration_date is not None else "",
+        event.payout_type or "",
     )
     return hashlib.sha256("|".join(fields).encode("utf-8")).hexdigest()
 
