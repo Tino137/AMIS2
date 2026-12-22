@@ -24,6 +24,7 @@ def ingest_provider_bars(
     """Normalize provider bars into AMIS validation, quality and persistence path."""
     observations: list[ObservationInput] = []
     for bar in bars:
+        volume_type: Literal["shares", "tick", "none"]
         if asset_class == "forex":
             volume_type = "tick" if bar.volume is not None else "none"
         else:
