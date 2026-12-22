@@ -43,6 +43,11 @@ def discover_candidates(
     if not rows:
         return []
     rows.reverse()
+    if asset_class in {"equity", "etf"} and any(
+        row.price_adjustment not in {"split_adjusted", "total_return_adjusted"}
+        for row in rows
+    ):
+        return []
     latest = rows[-1]
     if not observation_is_fresh(
         observed_at=latest.observed_at, timeframe=latest.timeframe, now=now
