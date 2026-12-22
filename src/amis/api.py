@@ -194,15 +194,24 @@ def market_features(
 def continuous_futures_series(
     root_symbol: str,
     contract_symbols: list[str] = Query(..., min_length=2, max_length=12),
+    source: str = Query(..., min_length=1, max_length=120),
+    timeframe: str = Query(default="1d", pattern=r"^(1m|5m|15m|30m|1h|4h|1d|1w|1mo)$"),
     roll_days_before_expiry: int = Query(default=5, ge=0, le=60),
 ) -> dict[str, object]:
     requested = [symbol.strip() for symbol in contract_symbols]
-    if not root_symbol.strip() or len(set(requested)) != len(requested):
-        raise HTTPException(status_code=422, detail="root symbol and unique contract symbols are required")
+    normalized_root = root_symbol.strip().upper()
+    if (
+        not normalized_root
+        or len(set(requested)) != len(requested)
+        or any(not symbol.upper().startswith(normalized_root) for symbol in requested)
+    ):
+        raise HTTPException(status_code=422, detail="root symbol and matching unique contract symbols are required")
     with session_scope() as session:
         rows = list(session.scalars(
             select(MarketObservation).where(
                 MarketObservation.asset_class == "future",
+                MarketObservation.source == source,
+                MarketObservation.timeframe == timeframe,
                 MarketObservation.symbol.in_(requested),
             ).order_by(MarketObservation.observed_at.asc())
         ))
@@ -210,6 +219,10 @@ def continuous_futures_series(
     missing = sorted(set(requested) - found)
     if missing:
         raise HTTPException(status_code=404, detail={"missing_contracts": missing})
+    if len({row.venue for row in rows}) != 1 or len({row.quote_currency for row in rows}) != 1:
+        raise HTTPException(status_code=422, detail="contracts must share one venue and quote currency")
+    if len({row.contract_multiplier for row in rows}) != 1:
+        raise HTTPException(status_code=422, detail="contracts must share one contract multiplier")
     bars = [
         FuturesContractBar(
             contract_symbol=row.symbol,
@@ -235,7 +248,7 @@ def continuous_futures_series(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {
-        "root_symbol": root_symbol.strip().upper(),
+        "root_symbol": normalized_root,
         "adjustment_method": "additive_back_adjustment",
         "bars": [asdict(item) for item in series],
         "rolls": [asdict(item) for item in rolls],
