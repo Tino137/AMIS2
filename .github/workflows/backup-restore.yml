@@ -1,0 +1,58 @@
+name: PostgreSQL backup and restore drill
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  restore-drill:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      AMIS_ENV: test
+      AMIS_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/amis_source
+      AMIS_RESTORE_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/amis_restore
+      AMIS_PG_DUMP_URL: postgresql://postgres:postgres@localhost:5432/amis_source
+      AMIS_PG_RESTORE_URL: postgresql://postgres:postgres@localhost:5432/amis_restore
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Install AMIS with PostgreSQL support
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[postgres]"
+      - name: Create isolated source and restore databases
+        run: |
+          createdb -h localhost -U postgres amis_source
+          createdb -h localhost -U postgres amis_restore
+        env:
+          PGPASSWORD: postgres
+      - name: Apply AMIS schema to source database
+        run: python -m alembic upgrade head
+      - name: Execute real dump and clean-database restore
+        run: bash scripts/backup_restore_check.sh
+        env:
+          PGPASSWORD: postgres
