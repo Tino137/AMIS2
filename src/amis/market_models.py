@@ -51,6 +51,16 @@ class MarketObservation(Base):
             "contract_multiplier IS NULL OR contract_multiplier > 0",
             name="ck_observation_contract_multiplier",
         ),
+        CheckConstraint("open > 0 AND high > 0 AND low > 0 AND close > 0", name="ck_observation_positive_prices"),
+        CheckConstraint("high >= open AND high >= close AND high >= low", name="ck_observation_high_consistency"),
+        CheckConstraint("low <= open AND low <= close AND low <= high", name="ck_observation_low_consistency"),
+        CheckConstraint("volume >= 0", name="ck_observation_nonnegative_volume"),
+        CheckConstraint("quality_score >= 0 AND quality_score <= 1", name="ck_observation_quality_range"),
+        CheckConstraint(
+            "(asset_class = 'future' AND expiry_date IS NOT NULL AND contract_multiplier IS NOT NULL) "
+            "OR (asset_class <> 'future' AND expiry_date IS NULL AND contract_multiplier IS NULL)",
+            name="ck_observation_contract_metadata",
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
@@ -71,6 +81,9 @@ class MarketObservation(Base):
     volume: Mapped[Decimal] = mapped_column(Numeric(28, 10), nullable=False)
     quality_score: Mapped[Decimal] = mapped_column(Numeric(8, 6), nullable=False)
     quality_flags: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    ingested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), server_default=func.now()
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
