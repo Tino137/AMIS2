@@ -48,6 +48,10 @@ class MarketObservation(Base):
             name="ck_observation_volume_type",
         ),
         CheckConstraint(
+            "price_adjustment IN ('raw','split_adjusted','total_return_adjusted','not_applicable','unknown')",
+            name="ck_observation_price_adjustment",
+        ),
+        CheckConstraint(
             "contract_multiplier IS NULL OR contract_multiplier > 0",
             name="ck_observation_contract_multiplier",
         ),
@@ -71,6 +75,7 @@ class MarketObservation(Base):
     timeframe: Mapped[str] = mapped_column(String(12), nullable=False, default="1d")
     quote_currency: Mapped[str | None] = mapped_column(String(12), nullable=True)
     volume_type: Mapped[str] = mapped_column(String(16), nullable=False, default="unknown")
+    price_adjustment: Mapped[str] = mapped_column(String(24), nullable=False, default="unknown")
     expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     contract_multiplier: Mapped[Decimal | None] = mapped_column(Numeric(20, 8), nullable=True)
     observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
