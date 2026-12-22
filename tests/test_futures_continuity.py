@@ -156,4 +156,4 @@ def test_continuous_futures_splicer_is_exposed_through_authenticated_api() -> No
     assert len(payload["bars"]) == 2
     assert payload["bars"][0]["active_contract"] == "ESH26"
     assert payload["bars"][1]["active_contract"] == "ESZ26"
-    assert payload["rolls"][0]["additive_gap"] == "5"
+    assert Decimal(payload["rolls"][0]["additive_gap"]) == Decimal("5")
