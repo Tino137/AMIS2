@@ -91,7 +91,8 @@ def test_create_get_list_and_decide() -> None:
 
         decision = client.post(f"/v1/opportunities/{opportunity_id}/decision", headers=headers)
         assert decision.status_code == 200
-        assert decision.json()["decision"] == "CANDIDATE"
+        assert decision.json()["decision"] == "NO_ACTION"
+        assert "not portfolio authorization" in " ".join(decision.json()["reasons"])
 
 
 def test_validation_rejects_probability_mismatch() -> None:
