@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
 
@@ -49,8 +49,13 @@ def discover_candidates(
     ):
         return []
     latest = rows[-1]
+    latest_observed_at = (
+        latest.observed_at.replace(tzinfo=timezone.utc)
+        if latest.observed_at.tzinfo is None
+        else latest.observed_at
+    )
     if not observation_is_fresh(
-        observed_at=latest.observed_at, timeframe=latest.timeframe, now=now
+        observed_at=latest_observed_at, timeframe=latest.timeframe, now=now
     ):
         return []
     features = calculate_features(rows)
