@@ -51,6 +51,8 @@ def test_market_ingest_features_and_discovery_workflow() -> None:
         assert features.json()["asset_class"] == "equity"
         assert features.json()["venue"] == "TEST"
         assert features.json()["timeframe"] == "5m"
+        feature_timestamp = datetime.fromisoformat(features.json()["last_observed_at"].replace("Z", "+00:00"))
+        assert feature_timestamp.tzinfo is not None
         assert features.json()["atr_14"] is not None
         assert features.json()["annualized_volatility"] is not None
         assert features.json()["momentum_z"] is not None
