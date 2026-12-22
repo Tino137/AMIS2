@@ -48,7 +48,7 @@ _MAX_ACTIONABLE_AGE_SECONDS: dict[str, int] = {
 
 
 def observation_is_fresh(
-    item: ObservationInput, *, now: datetime | None = None
+    *, observed_at: datetime, timeframe: str, now: datetime | None = None
 ) -> bool:
     """Return whether the latest bar is recent enough to support a new signal.
 
@@ -58,9 +58,11 @@ def observation_is_fresh(
     reference = now or datetime.now(timezone.utc)
     if reference.tzinfo is None or reference.utcoffset() is None:
         raise ValueError("now must be timezone-aware")
-    max_age = _MAX_ACTIONABLE_AGE_SECONDS.get(item.timeframe)
+    if observed_at.tzinfo is None or observed_at.utcoffset() is None:
+        return False
+    max_age = _MAX_ACTIONABLE_AGE_SECONDS.get(timeframe)
     if max_age is None:
         return False
     age = (reference.astimezone(timezone.utc) -
-           item.observed_at.astimezone(timezone.utc)).total_seconds()
+           observed_at.astimezone(timezone.utc)).total_seconds()
     return 0 <= age <= max_age
