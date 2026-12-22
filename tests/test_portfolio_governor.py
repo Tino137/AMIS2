@@ -24,7 +24,7 @@ def make_intent(**overrides):
         limit_price=None, idempotency_key="portfolio-gate-test-0001",
         risk_amount=Decimal("2"), notional_amount=Decimal("100"),
         factor_exposures=(("USD", Decimal("50")),),
-        correlation_clusters=(("US_EQUITY", Decimal("50")),),
+        correlation_clusters=(("US_EQUITY", Decimal("50")),),\n        economics=TradeEconomics(Decimal("0.6"), Decimal("10"), Decimal("0.4"), Decimal("5"), spread=Decimal("0.2"), commission=Decimal("0.1"), slippage=Decimal("0.1")),
     )
     values.update(overrides)
     return OrderIntent(**values)
@@ -35,7 +35,7 @@ def make_state(**overrides):
         version="portfolio-v1", observed_at=datetime.now(timezone.utc),
         equity=Decimal("1000"), open_stop_risk=Decimal("0"),
         gross_exposure=Decimal("0"), drawdown_fraction=Decimal("0"),
-        factor_exposures=tuple(), correlation_exposures=tuple(),
+        factor_exposures=tuple(), correlation_exposures=tuple(),\n        feed_last_received_at=datetime.now(timezone.utc), feed_source_healthy=True, feed_sequence_gap=False,\n        data_quality_score=Decimal("0.99"), regime_known=True,
     )
     values.update(overrides)
     return PortfolioState(**values)
