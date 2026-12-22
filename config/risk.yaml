@@ -1,16 +1,24 @@
 risk:
-  max_single_opportunity_risk_fraction: 0.02
-  max_portfolio_risk_fraction: 0.10
-  max_drawdown_fraction: 0.15
-  min_data_quality_score: 0.90
-  min_opportunity_score: 0.60
-  min_confidence_score: 0.70
+  # Conservative research/paper-stage ceilings. Live execution remains disabled.
+  max_single_opportunity_risk_fraction: 0.005
+  max_portfolio_risk_fraction: 0.02
+  max_drawdown_fraction: 0.08
+  min_data_quality_score: 0.98
+  min_opportunity_score: 0.70
+  min_confidence_score: 0.75
   unknown_regime_blocks_execution: true
   stale_data_seconds: 30
-  max_gross_exposure_fraction: 0.80
-  max_single_allocation_fraction: 0.20
-  fractional_kelly: 0.50
-  target_annualized_volatility: 0.12
-  min_volatility_scale: 0.25
-  ruin_floor_fraction: 0.20
+  max_gross_exposure_fraction: 0.50
+  max_single_allocation_fraction: 0.10
+  fractional_kelly: 0.25
+  target_annualized_volatility: 0.08
+  min_volatility_scale: 0.10
+  ruin_floor_fraction: 0.50
   max_leverage: 1.00
+  max_factor_exposure_fraction: 0.20
+  max_pairwise_correlation: 0.75
+  require_positive_net_expected_value: true
+  require_independent_risk_governor: true
+  fail_closed_on_missing_risk_inputs: true
+  execution_enabled: false
+  execution_mode: paper_only
