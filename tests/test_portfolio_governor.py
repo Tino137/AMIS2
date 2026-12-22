@@ -1,0 +1,73 @@
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+
+import pytest
+
+from amis.execution import OrderIntent, OrderSide
+from amis.portfolio_governor import (
+    GovernorPolicy, GovernorRejected, PortfolioGovernorService, PortfolioState,
+)
+
+
+class StateProvider:
+    def __init__(self, state):
+        self.state = state
+    def snapshot(self):
+        return self.state
+
+
+def make_intent(**overrides):
+    values = dict(
+        strategy_id="strategy", instrument_id="SPY", asset_class="etf",
+        side=OrderSide.BUY, quantity=Decimal("1"), order_type="market",
+        limit_price=None, idempotency_key="portfolio-gate-test-0001",
+        risk_amount=Decimal("2"), notional_amount=Decimal("100"),
+        factor_exposures=(("USD", Decimal("50")),),
+        correlation_clusters=(("US_EQUITY", Decimal("50")),),
+    )
+    values.update(overrides)
+    return OrderIntent(**values)
+
+
+def make_state(**overrides):
+    values = dict(
+        version="portfolio-v1", observed_at=datetime.now(timezone.utc),
+        equity=Decimal("1000"), open_stop_risk=Decimal("0"),
+        gross_exposure=Decimal("0"), drawdown_fraction=Decimal("0"),
+        factor_exposures=tuple(), correlation_exposures=tuple(),
+    )
+    values.update(overrides)
+    return PortfolioState(**values)
+
+
+def test_governor_approves_within_all_caps():
+    governor = PortfolioGovernorService(StateProvider(make_state()), GovernorPolicy())
+    approval = governor.authorize(make_intent(), "portfolio-v1")
+    assert approval.decision == "approved"
+
+
+def test_governor_rejects_stale_portfolio():
+    state = make_state(observed_at=datetime.now(timezone.utc) - timedelta(seconds=60))
+    governor = PortfolioGovernorService(StateProvider(state), GovernorPolicy())
+    with pytest.raises(GovernorRejected):
+        governor.authorize(make_intent(), "portfolio-v1")
+
+
+def test_governor_rejects_factor_concentration():
+    state = make_state(factor_exposures=(("USD", Decimal("240")),))
+    governor = PortfolioGovernorService(StateProvider(state), GovernorPolicy())
+    with pytest.raises(GovernorRejected, match="factor"):
+        governor.authorize(make_intent(), "portfolio-v1")
+
+
+def test_governor_rejects_correlation_cluster_concentration():
+    state = make_state(correlation_exposures=(("US_EQUITY", Decimal("240")),))
+    governor = PortfolioGovernorService(StateProvider(state), GovernorPolicy())
+    with pytest.raises(GovernorRejected, match="correlation"):
+        governor.authorize(make_intent(), "portfolio-v1")
+
+
+def test_governor_rejects_portfolio_version_race():
+    governor = PortfolioGovernorService(StateProvider(make_state()), GovernorPolicy())
+    with pytest.raises(GovernorRejected, match="version"):
+        governor.authorize(make_intent(), "old-version")
