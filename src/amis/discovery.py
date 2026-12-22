@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
 
@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from .features import calculate_features
 from .market_models import DiscoveryCandidate, MarketObservation
+from .market_quality import observation_is_fresh
 from .strategy_rules import build_momentum_trade_plan
 
 
@@ -24,6 +25,7 @@ def discover_candidates(
     target_annualized_volatility: Decimal = Decimal("0.12"),
     min_volatility_scale: Decimal = Decimal("0.25"),
     max_position_exposure_fraction: Decimal = Decimal("0.20"),
+    now: datetime | None = None,
 ) -> list[DiscoveryCandidate]:
     rows = list(
         session.scalars(
@@ -41,6 +43,21 @@ def discover_candidates(
     if not rows:
         return []
     rows.reverse()
+    if asset_class in {"equity", "etf"} and any(
+        row.price_adjustment not in {"split_adjusted", "total_return_adjusted"}
+        for row in rows
+    ):
+        return []
+    latest = rows[-1]
+    latest_observed_at = (
+        latest.observed_at.replace(tzinfo=timezone.utc)
+        if latest.observed_at.tzinfo is None
+        else latest.observed_at
+    )
+    if not observation_is_fresh(
+        observed_at=latest_observed_at, timeframe=latest.timeframe, now=now
+    ):
+        return []
     features = calculate_features(rows)
     quality = Decimal(str(features["data_quality_score"]))
     if quality < min_quality:
@@ -72,6 +89,7 @@ def discover_candidates(
             None if features["volume_change"] is None else str(features["volume_change"])
         ),
         "volume_type": features["volume_type"],
+        "price_adjustment": features["price_adjustment"],
         "trend": features["trend"],
         "regime": features["regime"],
         "atr_14": str(features["atr_14"]),

@@ -30,10 +30,10 @@ def test_risk_configuration_exposes_portfolio_limits() -> None:
     from amis.settings import load_risk_config
 
     config = load_risk_config()
-    assert config.max_single_opportunity_risk_fraction == Decimal("0.02")
-    assert config.max_portfolio_risk_fraction == Decimal("0.10")
-    assert config.max_gross_exposure_fraction == Decimal("0.80")
-    assert config.max_single_allocation_fraction == Decimal("0.20")
-    assert config.fractional_kelly == Decimal("0.50")
-    assert config.ruin_floor_fraction == Decimal("0.20")
+    assert config.max_single_opportunity_risk_fraction == Decimal("0.0025")
+    assert config.max_portfolio_risk_fraction == Decimal("0.01")
+    assert config.max_gross_exposure_fraction == Decimal("0.50")
+    assert config.max_single_allocation_fraction == Decimal("0.10")
+    assert config.fractional_kelly == Decimal("0.25")
+    assert config.ruin_floor_fraction == Decimal("0.50")
     assert config.max_leverage == Decimal("1.00")

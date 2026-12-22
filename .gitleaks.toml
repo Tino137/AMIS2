@@ -1,0 +1,11 @@
+[allowlist]
+description = "Exact synthetic credentials and idempotency fixtures used only in tests, docs, and CI"
+regexes = [
+  '''test-api-key-1234567890''',
+  '''ci-test-api-key-1234567890''',
+  '''test-idempotency-0001''',
+  '''7f2b9a1c4d6e8f0a3b5c7d9e1f2a4b6c''',
+  '''test-api-key-1234567890''',
+  '''replace-with-a-long-random-secret''',
+  '''replace-with-a-unique-random-secret-at-least-16-chars''',
+]

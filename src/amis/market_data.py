@@ -10,7 +10,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Protocol, cast
 
-from .market_schemas import AssetClass, ObservationInput, VolumeType
+from .market_schemas import AssetClass, ObservationInput, PriceAdjustment, VolumeType
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +85,9 @@ class CsvMarketDataProvider:
                             timeframe=timeframe,
                             quote_currency=quote_currency,
                             volume_type=volume_type,
+                            price_adjustment=cast(
+                                PriceAdjustment, (row.get("price_adjustment") or "unknown").strip().lower()
+                            ),
                             expiry_date=date.fromisoformat(expiry_raw) if expiry_raw else None,
                             contract_multiplier=Decimal(multiplier_raw) if multiplier_raw else None,
                             observed_at=datetime.fromisoformat(
@@ -171,6 +174,7 @@ class JsonRestMarketDataProvider:
                         timeframe=item.get("timeframe", self.timeframe),
                         quote_currency=item.get("quote_currency", self.quote_currency),
                         volume_type=cast(VolumeType, item.get("volume_type", self.volume_type)),
+                        price_adjustment=cast(PriceAdjustment, item.get("price_adjustment", "unknown")),
                         expiry_date=date.fromisoformat(expiry_raw) if expiry_raw else None,
                         contract_multiplier=(
                             Decimal(str(multiplier_raw)) if multiplier_raw is not None else None

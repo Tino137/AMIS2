@@ -36,6 +36,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -71,6 +78,18 @@ jobs:
 
       - name: Apply PostgreSQL migrations
         run: alembic upgrade head
+
+      - name: PostgreSQL backup and restore drill (PostgreSQL 16 tools)
+        run: |
+          set -euo pipefail
+          postgres_container=$(docker ps -q --filter ancestor=postgres:16 | head -n 1)
+          test -n "$postgres_container"
+          docker exec -e PGPASSWORD=amis "$postgres_container" pg_dump --username amis --dbname amis_test --format custom --file /tmp/amis-ci.dump
+          docker exec -e PGPASSWORD=amis "$postgres_container" createdb --username amis amis_restore
+          docker exec -e PGPASSWORD=amis "$postgres_container" pg_restore --username amis --dbname amis_restore --exit-on-error /tmp/amis-ci.dump
+          docker exec -e PGPASSWORD=amis "$postgres_container" psql --username amis --dbname amis_restore --set ON_ERROR_STOP=1 -c "SELECT version_num FROM alembic_version"
+          docker exec "$postgres_container" rm -f /tmp/amis-ci.dump
+          docker exec -e PGPASSWORD=amis "$postgres_container" dropdb --username amis amis_restore
 
       - name: Run complete automated test suite including PostgreSQL integration
         run: pytest -q --disable-warnings --maxfail=1
