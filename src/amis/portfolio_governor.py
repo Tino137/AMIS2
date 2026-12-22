@@ -24,6 +24,8 @@ class PortfolioState:
     feed_last_received_at: datetime | None = None
     feed_source_healthy: bool = False
     feed_sequence_gap: bool = True
+    data_quality_score: Decimal | None = None
+    regime_known: bool = False
 
 
 class PortfolioStateProvider(Protocol):
@@ -40,6 +42,9 @@ class GovernorPolicy:
     max_factor_exposure_fraction: Decimal = Decimal("0.25")
     max_correlation_cluster_fraction: Decimal = Decimal("0.20")
     max_pairwise_correlation: Decimal = Decimal("0.75")
+    max_single_allocation_fraction: Decimal = Decimal("0.10")
+    min_data_quality_score: Decimal = Decimal("0.98")
+    unknown_regime_blocks_execution: bool = True
     max_state_age_seconds: int = 10
     max_market_data_age_seconds: int = 30
     approval_ttl_seconds: int = 5
@@ -72,6 +77,10 @@ class PortfolioGovernorService:
             raise GovernorRejected("portfolio state is stale")
         if state.equity <= 0:
             raise GovernorRejected("portfolio equity must be positive")
+        if state.data_quality_score is None or state.data_quality_score < self._policy.min_data_quality_score:
+            raise GovernorRejected("market-data quality score is missing or below policy")
+        if self._policy.unknown_regime_blocks_execution and not state.regime_known:
+            raise GovernorRejected("market regime is unknown")
         if state.feed_last_received_at is None:
             raise GovernorRejected("market-data heartbeat unavailable")
         feed_decision = feed_health_gate(
@@ -112,6 +121,8 @@ class PortfolioGovernorService:
         if (state.open_stop_risk + intent.risk_amount) / state.equity > self._policy.max_portfolio_risk_fraction:
             raise GovernorRejected("aggregate open-risk limit exceeded")
         gross_limit = min(self._policy.max_gross_exposure_fraction, self._policy.max_leverage)
+        if intent.notional_amount / state.equity > self._policy.max_single_allocation_fraction:
+            raise GovernorRejected("single-instrument allocation limit exceeded")
         if (state.gross_exposure + intent.notional_amount) / state.equity > gross_limit:
             raise GovernorRejected("gross exposure or leverage limit exceeded")
 
