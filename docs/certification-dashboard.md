@@ -4,8 +4,8 @@
 **Repository:** Tino137/AMIS2  
 **Default branch:** main  
 **Audited implementation ref:** engineering/risk-execution-combined  
-**Audited implementation commit:** bc6ea758baa87f828a72b4df0176abc327dc261a  
-**Integration status:** PR #10 is open and targets main; its changes are not yet merged.
+**Audited implementation commit:** 48df8b7bd961821783403e349a8937d5a6bf4a72  
+**Integration status:** PR #10 is open, draft, and unmerged; changes are not deployed.
 
 This dashboard records evidence, not aspirations. A gate is PASS only when its acceptance criteria are met by reproducible evidence. Code presence and a green CI run are necessary but not sufficient. Live execution remains disabled.
 
@@ -13,31 +13,32 @@ This dashboard records evidence, not aspirations. A gate is PASS only when its a
 
 | Gate | Current certification | Evidence required to pass |
 |---|---|---|
-| 1. Data Integrity | NOT CERTIFIED — audit/remediation required | Point-in-time source provenance; timestamp/timezone and clock checks; OHLCV and missing/duplicate/invalid record audit; stale/frozen feed and sequence-gap controls; corporate-action and futures-roll continuity; database constraints and historical coverage report. |
-| 2. Research Validity | NOT CERTIFIED — audit/remediation required | Reproducible research dataset and code; leakage controls; point-in-time universe and delisted-asset treatment; walk-forward and untouched holdout; parameter stability; multiple-testing control; calibration and uncertainty; reproducible metrics. |
-| 3. Economic Viability | NOT CERTIFIED — audit/remediation required | Net EV after spread, commission, slippage, impact, funding and borrow; out-of-sample performance; realistic sizing; volatility scaling; correlation/factor and exposure controls; drawdown and ruin simulation; capital allocation and sensitivity analysis. |
+| 1. Data Integrity | NOT CERTIFIED — licensed history and external evidence outstanding | Point-in-time source provenance; timestamp/timezone and clock checks; OHLCV and missing/duplicate/invalid record audit; stale/frozen feed and sequence-gap controls; independently reconciled corporate actions; exchange-specific futures rolls; actual historical coverage report. |
+| 2. Research Validity | NOT CERTIFIED — historical evidence required | Reproducible research dataset and code; leakage controls; point-in-time universe and delisted-asset treatment; walk-forward and untouched holdout; parameter stability; multiple-testing control; calibration and uncertainty; reproducible metrics. |
+| 3. Economic Viability | NOT CERTIFIED — no validated out-of-sample economics | Net EV after spread, commission, slippage, impact, funding and borrow; out-of-sample performance; realistic sizing; volatility scaling; correlation/factor and exposure controls; drawdown and ruin simulation; capital allocation and sensitivity analysis. |
 | 4. Operational Safety | NOT CERTIFIED — integration/runtime evidence outstanding | One enforced execution gateway; durable idempotency/order ledger; fail-closed governor and halt integration; order lifecycle and broker reconciliation; independent alert acknowledgement; secret management; monitoring; backup/restore and rollback drills; runtime evidence. |
 | 5. Paper Validation | NOT CERTIFIED — no sustained integrated paper evidence | Pre-registered acceptance criteria; repeatable end-to-end paper runs; realistic fills/costs; persistent positions/cash; reconciliation; restart/outage/failure recovery; stability and audit logs. |
 | 6. Live Capital Review | BLOCKED | Gates 1–5 certified; independent quantitative/operational review; counterparty, product and broker due diligence; Zimbabwe residency, legal, regulatory and tax assessment; explicit human authorization. |
 
 ## Verified repository and CI evidence
 
-- The default branch is `main`; the latest consolidated execution/governor work is on `engineering/risk-execution-combined` in open PR #10.
-- GitHub Actions run `50994363957` completed successfully for commit `bc6ea758baa87f828a72b4df0176abc327dc261a`.
-- Its job passed Gitleaks, Ruff, Mypy, pip-audit, PostgreSQL 16.16 connectivity, Alembic upgrades through `0003_multi_asset_market_data`, an ephemeral PostgreSQL custom-format dump/restore check, and the complete configured pytest command.
-- The pip-audit log reported no known vulnerabilities. It skipped the local `amis (0.2.0)` project because it is not a PyPI package; this is not a vulnerability finding, but it means the local project itself is not independently audited by pip-audit.
-- This CI environment is ephemeral. It does not prove a persistent production database, Supabase deployment, provider entitlement, broker connection, alert endpoint, or offsite backup.
+- The default branch is `main`; current implementation is on `engineering/risk-execution-combined` in open draft PR #10.
+- Push workflow run [51004881203](https://github.com/Tino137/AMIS2/actions/runs/51004881203) completed successfully for commit `48df8b7bd961821783403e349a8937d5a6bf4a72`.
+- PR workflow run [51004888663](https://github.com/Tino137/AMIS2/actions/runs/51004888663) also completed all verification steps successfully for the same head commit.
+- Verified steps: Gitleaks secret scan, Ruff, Mypy, pip-audit, PostgreSQL 16.16 connectivity, Alembic migrations through `0006_corporate_actions`, PostgreSQL custom-format backup/restore check, and the complete configured automated test suite including PostgreSQL integration.
+- This CI environment is ephemeral. It does not prove a persistent production database, Supabase deployment, provider entitlement, broker connection, alert endpoint, or offsite production backup.
+- pip-audit's earlier logs identified the local `amis` package as not published to PyPI and therefore not included in that package vulnerability scan; this is not a vulnerability finding, but it means pip-audit does not independently audit the local project itself.
 
 ## Confirmed implementation limitations from source inspection
 
 1. The default execution runtime uses `UnavailablePortfolioStateProvider`; it intentionally rejects all orders until authoritative paper state and feed health are wired.
 2. `ExecutionGateway` stores submitted intents/orders in process memory. Durable idempotency and crash-safe order recovery are not yet established.
-3. `OperationsController` latches a reconciliation halt, but the inspected execution gateway does not consume that controller's halt state. Enforcement across the complete runtime path is therefore not yet demonstrated.
+3. `OperationsController` latches a reconciliation halt, but complete enforcement of that halt through every execution path has not yet been demonstrated.
 4. Reconciliation currently compares position quantities, order status/fill quantity, cash and equity; persistent ledger recovery and complete broker/account reconciliation remain outstanding.
 5. Alert delivery has HTTPS webhook primitives and a two-sink satisfaction helper, but actual independent destinations and end-to-end acknowledgement are not configured or verified.
-6. Provider adapters and ingestion are present, but provider entitlements, licensed historical coverage, independent source cross-checks and production feed operation are not evidenced.
-7. The repository's documented candidate scores are heuristic ranks, not calibrated probabilities or evidence of profitability. No complete walk-forward/holdout certification evidence was found in the inspected repository tree.
-8. README and older traceability documents contain stale descriptions of execution capability and database target. Documentation must be reconciled with the implemented branch and final deployment target.
+6. Provider adapters and ingestion code exist, but provider credentials, entitlements, licensed historical coverage, independent source cross-checks and production feed operation are not evidenced.
+7. Candidate scores are heuristic ranks, not calibrated probabilities or evidence of profitability. No complete walk-forward/holdout certification evidence has been produced.
+8. The current audit tooling reports observed coverage and diagnostics; it cannot certify completeness without an expected instrument universe and venue/session calendars.
 
 ## Execution controls
 
@@ -48,71 +49,72 @@ This dashboard records evidence, not aspirations. A gate is PASS only when its a
 - Do not promote a gate based on a later gate's implementation. Dependencies may be built early, but each gate retains its own acceptance criteria.
 - Record exact commit, workflow run, job logs, test results and limitations for every certification decision.
 
-## Next work order
+## Gate 1 remediation record — current branch
 
-Complete the evidence inventory and remediation in dependency order: Gate 1, then Gate 2, Gate 3, Gate 4, Gate 5, and finally Gate 6 review. If an external dependency blocks verification, complete all independent work and record the exact blocker. Do not mark the gate PASS until the evidence exists.
+The following data-integrity engineering work is implemented and covered by CI:
 
-
-## Gate 1 remediation record — active branch
-
-The following remediation has been implemented on `engineering/risk-execution-combined`:
-
-- Timeframe-aware latest-bar freshness checks now prevent stale observations from generating actionable discovery candidates. Historical bars remain ingestible for research. SQLite timestamps are explicitly interpreted as UTC on read because SQLite drops timezone metadata after the input boundary has normalized timestamps to UTC.
-- Market observations now have database-level checks for positive prices, OHLC ordering, non-negative volume, quality-score bounds, futures contract metadata, and allowed adjustment semantics.
-- The pre-existing market observation creation timestamp was renamed to the explicit `ingested_at` field, preserving existing timestamps rather than creating a redundant second clock.
+- Timeframe-aware latest-bar freshness checks prevent stale observations from generating actionable discovery candidates. Historical bars remain ingestible for research. SQLite timestamps are explicitly interpreted as UTC on read because SQLite drops timezone metadata after the input boundary has normalized timestamps to UTC.
+- Market observations have database-level checks for positive prices, OHLC ordering, non-negative volume, quality-score bounds, futures contract metadata and allowed adjustment semantics.
+- The market observation ingestion timestamp is stored as `ingested_at`, separately from market observation time.
 - Equity/ETF observations carry `price_adjustment` provenance. Discovery fails closed unless the full feature window is explicitly split-adjusted or total-return-adjusted; unknown or raw adjustment semantics remain ingestible but cannot generate equity/ETF candidates.
-- CSV, JSON REST, and provider-bar ingestion preserve adjustment metadata. Candidate evidence records the adjustment method.
-- A deterministic additive futures back-adjustment engine and authenticated API endpoint were added. It isolates source and timeframe, requires contract symbols to match the requested root, checks venue/currency/multiplier consistency, and rejects rolls without same-timestamp overlap.
+- CSV, JSON REST and provider-bar ingestion preserve adjustment metadata. Candidate evidence records the adjustment method.
+- A deterministic additive futures back-adjustment engine and authenticated API endpoint isolate source and timeframe, validate contract root/venue/currency/multiplier consistency, and reject rolls without same-timestamp overlap.
+- A reproducible historical-data audit utility reports source/asset coverage, observation/ingestion ranges, quality flags, adjustment semantics, stale latest series, cross-source timestamp overlaps, and intraday gap candidates for calendar review.
+- Twelve Data historical import now accepts bounded date windows, explicitly requests split-adjusted daily/weekly/monthly equity/ETF bars, requests unadjusted intraday bars in UTC, marks FX adjustment as not applicable, and fails closed at the provider's 5,000-bar response cap rather than silently accepting truncation.
+- A credential-safe import command reads `TWELVE_DATA_API_KEY` from the runtime environment and can dry-run provider access before database writes.
+- A corporate-action event model and `0006_corporate_actions` migration persist split ratios/factors and dividend ex-dates, amounts, currencies, payment/record/declaration dates and payout types with idempotent fingerprints.
+- Twelve Data split and dividend adapters and a dedicated import command have been added. The database audit reports corporate-action counts and per-symbol event date coverage.
+- FMP historical adjustment semantics remain `unknown` until independently verified; such records cannot qualify as adjusted equity/ETF research inputs.
 
-### New tests
+### Automated verification added
 
-- Latest stale 5-minute data cannot create a candidate even when the preceding history is fresh.
-- Equity/ETF discovery rejects unknown corporate-action adjustment semantics.
-- SQLite feature responses preserve UTC timestamp meaning.
-- Database-level OHLC constraints reject invalid records that bypass Pydantic.
-- Ingestion timestamps are populated.
-- Futures roll adjustment is continuous at the roll point; missing overlap and malformed/duplicate bars fail closed.
-- Futures splicing is exercised through the authenticated API.
-- Alembic migration head now includes `0005_price_adjustment_provenance`.
+- Provider tests cover UTC normalization, bounded date filters, outputsize omission for bounded windows, the 5,000-bar truncation guard, daily split-adjustment labels, intraday raw labels, FX non-applicable semantics, and Twelve Data split/dividend event parsing.
+- Corporate-action persistence tests verify split-factor preservation and idempotent re-import.
+- Data-audit tests verify corporate-action event counts alongside source provenance, cross-source overlaps, stale series and integrity summary output.
+- Migration tests verify the new corporate-action table and current Alembic head.
+- PostgreSQL integration verifies the corporate-action table is present after migration.
 
 ### Gate 1 evidence still missing
 
-- No actual historical market dataset is present in the repository tree. Therefore historical coverage, missing-bar rates, source cross-checks, and real-world data quality cannot yet be measured. A reproducible audit utility is now available at `scripts/audit_market_data.py`; it reports source/asset coverage, ingestion/observation ranges, quality flags, adjustment semantics, stale latest series, cross-source timestamp overlaps, and intraday gap candidates for calendar review. It has not yet been run against a real historical dataset.
-- No provider credentials or confirmed data entitlements are configured in the repository. Provider adapter code does not prove licensed data access.
-- No corporate-action event dataset is available to independently verify split/dividend adjustment factors.
-- No exchange-specific futures roll calendar or actual contract overlap history has been audited. The current splicer is a deterministic, configurable calendar rule and must be validated against the selected market's contract specifications and source history.
-- CI is not a substitute for a historical data audit or a persistent production database audit.
+- No actual historical market dataset has been imported into the AMIS database. The data-audit command has **not** been run against a real licensed historical dataset.
+- No Twelve Data API key or confirmed plan entitlement is configured in the repository or a runtime secret manager.
+- Twelve Data's split and dividend endpoints require the Grow individual plan or Venture business plan and each endpoint costs 20 API credits per symbol. The Basic tier cannot complete the corporate-action evidence requirement. The currently displayed Grow entry price is USD 29/month, but no subscription has been purchased or authorized.
+- Twelve Data individual plans are limited to internal use. If AMIS is used to serve external users/customers or for a business/professional use outside the applicable individual licence, obtain the appropriate business licence and exchange permissions first.
+- Corporate-action records have not yet been imported or reconciled against an independent event source and raw-versus-adjusted price evidence.
+- No second licensed historical provider has been connected for independent source cross-checks.
+- No expected instrument universe and exchange/session calendars have been fixed, so expected bar coverage and missing-bar rates cannot yet be certified.
+- No exchange-specific futures roll calendar or actual contract overlap history has been audited. The current splicer is deterministic, but must be validated against the selected market's contract specifications and source history.
+- CI is not a substitute for a historical data audit or persistent production database audit.
 
-**Certification decision remains NOT CERTIFIED.** Gate 1 is under active remediation. Do not advance to Gate 2 until actual historical data and source provenance are available, the relevant audit is run, and the final CI run for the current branch head passes.
+**Certification decision remains NOT CERTIFIED.** Gate 1 engineering remediation and CI verification pass. Gate 1 itself remains blocked by actual licensed data, account entitlements, imported corporate-action events, independent source reconciliation, and a reproducible audit of real historical coverage and quality. Do not advance to Gate 2 until those acceptance criteria pass.
 
+## Reproducible commands
 
-## Latest engineering verification
+Apply migrations:
 
-**Verified branch commit:** `5187d8b26c4874f76fe09860d6e62d81ddfbd206`  
-**GitHub Actions run:** `50999715678` — SUCCESS  
-**Run URL:** https://github.com/Tino137/AMIS2/actions/runs/50999715678
+```bash
+AMIS_ENV=development PYTHONPATH=src python -m alembic upgrade head
+```
 
-The successful run executed and passed the current code and audit-tool additions:
+Import one bounded historical symbol after setting `TWELVE_DATA_API_KEY` and `AMIS_DATABASE_URL` securely:
 
-- Gitleaks secret scan
-- Ruff
-- Mypy
-- pip-audit dependency security audit
-- PostgreSQL 16.16 connectivity
-- Alembic migrations through `0005_price_adjustment_provenance`
-- PostgreSQL custom-format backup and restore check
-- Complete automated test suite, including PostgreSQL integration and the new market-data audit tests
+```bash
+AMIS_ENV=development PYTHONPATH=src python scripts/import_twelvedata_history.py \
+  --symbol AAPL --asset-class equity --venue NASDAQ --quote-currency USD \
+  --timeframe 1d --start-date 2010-01-01 --end-date 2026-12-22 --dry-run
+```
 
-This verifies the current branch commit in an ephemeral CI environment. It does not certify historical dataset coverage, provider licensing or entitlements, production deployment, external broker connectivity, offsite backups, or live operations.
+Import corporate actions (Grow or higher required):
 
-PR #10 remains open and unmerged into `main`. The branch implementation is tested; it is not yet merged or deployed. The data-audit utility is implemented and tested, but no real historical dataset has been audited.
+```bash
+PYTHONPATH=src python scripts/import_twelvedata_corporate_actions.py \
+  --symbol AAPL --asset-class equity --venue NASDAQ --dry-run
+```
 
-**Gate 1 decision: NOT CERTIFIED.** Engineering remediation and its CI suite now pass. The remaining decisive blocker is real, licensed historical data plus independently verifiable source and corporate-action provenance, followed by a reproducible audit of actual imported coverage and quality.
+After checking dry-run outputs and entitlements, remove `--dry-run` to persist. Then audit:
 
+```bash
+PYTHONPATH=src python scripts/audit_market_data.py > market-data-audit.json
+```
 
-### Reproducible data audit tooling
-
-- `src/amis/data_audit.py` and `scripts/audit_market_data.py` now generate a JSON report from the configured database.
-- The report separates confirmed database integrity checks from diagnostic gap candidates. It does not claim a missing bar without an expected session calendar and does not certify coverage without an expected instrument universe.
-- `tests/test_data_audit.py` covers provenance counts, cross-source overlaps, stale latest series, and integrity summary output.
-- The audit command is documented in the README. A real-data audit remains blocked until historical data is imported from a licensed source.
+A successful import alone is not a Gate 1 pass. The report must be reconciled to a declared universe, provider coverage, independent corporate-action evidence and exchange/session calendars.
