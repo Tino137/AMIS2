@@ -269,6 +269,7 @@ def test_asset_class_is_part_of_market_observation_identity() -> None:
     forex = dict(equity)
     forex["asset_class"] = "forex"
     forex["volume_type"] = "none"
+    forex["price_adjustment"] = "not_applicable"
     forex["volume"] = "0"
     with TestClient(app) as client:
         response = client.post(
