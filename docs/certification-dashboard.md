@@ -77,7 +77,7 @@ The following remediation has been implemented on `engineering/risk-execution-co
 
 ### Gate 1 evidence still missing
 
-- No actual historical market dataset is present in the repository tree. Therefore historical coverage, missing-bar rates, source cross-checks, and real-world data quality cannot yet be measured.
+- No actual historical market dataset is present in the repository tree. Therefore historical coverage, missing-bar rates, source cross-checks, and real-world data quality cannot yet be measured. A reproducible audit utility is now available at `scripts/audit_market_data.py`; it reports source/asset coverage, ingestion/observation ranges, quality flags, adjustment semantics, stale latest series, cross-source timestamp overlaps, and intraday gap candidates for calendar review. It has not yet been run against a real historical dataset.
 - No provider credentials or confirmed data entitlements are configured in the repository. Provider adapter code does not prove licensed data access.
 - No corporate-action event dataset is available to independently verify split/dividend adjustment factors.
 - No exchange-specific futures roll calendar or actual contract overlap history has been audited. The current splicer is a deterministic, configurable calendar rule and must be validated against the selected market's contract specifications and source history.
@@ -108,3 +108,11 @@ This verifies the current branch commit in an ephemeral CI environment. It does 
 PR #10 remains open and unmerged into `main`. The branch implementation is tested; it is not yet merged or deployed.
 
 **Gate 1 decision: NOT CERTIFIED.** Engineering remediation and its CI suite now pass. The remaining decisive blocker is real, licensed historical data plus independently verifiable source and corporate-action provenance, followed by a reproducible audit of actual imported coverage and quality.
+
+
+### Reproducible data audit tooling
+
+- `src/amis/data_audit.py` and `scripts/audit_market_data.py` now generate a JSON report from the configured database.
+- The report separates confirmed database integrity checks from diagnostic gap candidates. It does not claim a missing bar without an expected session calendar and does not certify coverage without an expected instrument universe.
+- `tests/test_data_audit.py` covers provenance counts, cross-source overlaps, stale latest series, and integrity summary output.
+- The audit command is documented in the README. A real-data audit remains blocked until historical data is imported from a licensed source.
