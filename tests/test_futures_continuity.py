@@ -70,3 +70,87 @@ def test_futures_splicer_rejects_invalid_ohlc_and_duplicate_bars() -> None:
     valid = bar("ESH27", date(2027, 3, 19), 10, "100")
     with pytest.raises(ValueError, match="duplicate contract bar"):
         build_additively_back_adjusted_series([valid, valid], root_symbol="ES")
+
+
+def test_continuous_futures_splicer_is_exposed_through_authenticated_api() -> None:
+    from fastapi.testclient import TestClient
+
+    from amis.api import app
+
+    headers = {"X-AMIS-API-Key": "test-api-key-1234567890"}
+    observations = [
+        {
+            "source": "roll-test",
+            "asset_class": "future",
+            "venue": "CME",
+            "symbol": "ESH26",
+            "timeframe": "1d",
+            "quote_currency": "USD",
+            "volume_type": "contracts",
+            "expiry_date": "2026-10-15",
+            "contract_multiplier": "50",
+            "observed_at": "2026-10-08T16:00:00+00:00",
+            "open": "99",
+            "high": "101",
+            "low": "98",
+            "close": "100",
+            "volume": "1000",
+        },
+        {
+            "source": "roll-test",
+            "asset_class": "future",
+            "venue": "CME",
+            "symbol": "ESZ26",
+            "timeframe": "1d",
+            "quote_currency": "USD",
+            "volume_type": "contracts",
+            "expiry_date": "2026-12-18",
+            "contract_multiplier": "50",
+            "observed_at": "2026-10-10T16:00:00+00:00",
+            "open": "105",
+            "high": "107",
+            "low": "104",
+            "close": "106",
+            "volume": "1200",
+        },
+        {
+            "source": "roll-test",
+            "asset_class": "future",
+            "venue": "CME",
+            "symbol": "ESH26",
+            "timeframe": "1d",
+            "quote_currency": "USD",
+            "volume_type": "contracts",
+            "expiry_date": "2026-10-15",
+            "contract_multiplier": "50",
+            "observed_at": "2026-10-10T16:00:00+00:00",
+            "open": "100",
+            "high": "102",
+            "low": "99",
+            "close": "101",
+            "volume": "900",
+        },
+    ]
+    with TestClient(app) as client:
+        ingest = client.post(
+            "/v1/market/observations",
+            json={"observations": observations},
+            headers=headers,
+        )
+        assert ingest.status_code == 200, ingest.text
+        response = client.get(
+            "/v1/market/futures/continuous/ES",
+            params=[
+                ("contract_symbols", "ESH26"),
+                ("contract_symbols", "ESZ26"),
+                ("roll_days_before_expiry", "5"),
+            ],
+            headers=headers,
+        )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["adjustment_method"] == "additive_back_adjustment"
+    assert len(payload["bars"]) == 2
+    assert payload["bars"][0]["active_contract"] == "ESH26"
+    assert payload["bars"][1]["active_contract"] == "ESZ26"
+    assert payload["rolls"][0]["additive_gap"] == "5"
