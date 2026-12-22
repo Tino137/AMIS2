@@ -88,11 +88,11 @@ The following remediation has been implemented on `engineering/risk-execution-co
 
 ## Latest engineering verification
 
-**Verified branch commit:** `b969fe3c61477ade3ca09c6656c0c6d644296b28`  
-**GitHub Actions run:** `50999327569` — SUCCESS  
-**Run URL:** https://github.com/Tino137/AMIS2/actions/runs/50999327569
+**Verified branch commit:** `5187d8b26c4874f76fe09860d6e62d81ddfbd206`  
+**GitHub Actions run:** `50999715678` — SUCCESS  
+**Run URL:** https://github.com/Tino137/AMIS2/actions/runs/50999715678
 
-The successful run executed and passed:
+The successful run executed and passed the current code and audit-tool additions:
 
 - Gitleaks secret scan
 - Ruff
@@ -101,11 +101,11 @@ The successful run executed and passed:
 - PostgreSQL 16.16 connectivity
 - Alembic migrations through `0005_price_adjustment_provenance`
 - PostgreSQL custom-format backup and restore check
-- Complete automated test suite, including PostgreSQL integration
+- Complete automated test suite, including PostgreSQL integration and the new market-data audit tests
 
 This verifies the current branch commit in an ephemeral CI environment. It does not certify historical dataset coverage, provider licensing or entitlements, production deployment, external broker connectivity, offsite backups, or live operations.
 
-PR #10 remains open and unmerged into `main`. The branch implementation is tested; it is not yet merged or deployed.
+PR #10 remains open and unmerged into `main`. The branch implementation is tested; it is not yet merged or deployed. The data-audit utility is implemented and tested, but no real historical dataset has been audited.
 
 **Gate 1 decision: NOT CERTIFIED.** Engineering remediation and its CI suite now pass. The remaining decisive blocker is real, licensed historical data plus independently verifiable source and corporate-action provenance, followed by a reproducible audit of actual imported coverage and quality.
 
