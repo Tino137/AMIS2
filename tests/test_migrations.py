@@ -22,7 +22,7 @@ def test_migration_head_is_defined() -> None:
         check=False,
     )
     assert result.returncode == 0
-    assert "0005_price_adjustment_provenance" in result.stdout
+    assert "0006_corporate_actions" in result.stdout
 
 
 def test_migration_upgrade_and_current() -> None:
@@ -47,7 +47,7 @@ def test_migration_upgrade_and_current() -> None:
         check=False,
     )
     assert current.returncode == 0
-    assert "0005_price_adjustment_provenance" in current.stdout
+    assert "0006_corporate_actions" in current.stdout
     db.unlink(missing_ok=True)
 
 
@@ -68,3 +68,4 @@ def test_postgresql_migration_sql_can_be_generated_without_driver() -> None:
     assert "CREATE TABLE market_observations" in result.stdout
     assert "CREATE TABLE discovery_candidates" in result.stdout
     assert "CREATE TABLE opportunities" in result.stdout
+    assert "CREATE TABLE corporate_actions" in result.stdout
