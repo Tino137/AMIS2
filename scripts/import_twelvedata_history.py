@@ -52,7 +52,7 @@ def main() -> None:
     if not api_key:
         raise SystemExit("TWELVE_DATA_API_KEY is required; set it in the runtime environment.")
 
-    asset_class = args.asset_class
+    asset_class: ProviderAssetClass = args.asset_class
     adapter = TwelveDataAdapter(api_key)
     try:
         bars = adapter.fetch_bars(
