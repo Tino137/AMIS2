@@ -38,7 +38,8 @@ class JsonWebhookSink:
         )
         try:
             with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
-                return 200 <= response.status < 300
+                status = int(response.status)
+                return 200 <= status < 300
         except (urllib.error.URLError, TimeoutError):
             return False
 
