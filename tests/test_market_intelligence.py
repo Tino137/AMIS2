@@ -389,3 +389,22 @@ def test_actionable_freshness_uses_timeframe_and_rejects_future_bars() -> None:
     assert not observation_is_fresh(
         observed_at=now + timedelta(seconds=1), timeframe="5m", now=now
     )
+
+
+def test_equity_discovery_fails_closed_without_adjustment_provenance() -> None:
+    observations = bars(symbol="UNKNOWN-ADJUSTMENT", count=20)
+    for item in observations:
+        item["price_adjustment"] = "unknown"
+    with TestClient(app) as client:
+        ingest = client.post(
+            "/v1/market/observations",
+            json={"observations": observations},
+            headers=API_HEADERS,
+        )
+        assert ingest.status_code == 200, ingest.text
+        discovery = client.post(
+            "/v1/discovery/UNKNOWN-ADJUSTMENT?asset_class=equity&venue=TEST&timeframe=5m",
+            headers=API_HEADERS,
+        )
+        assert discovery.status_code == 200, discovery.text
+        assert discovery.json() == []
