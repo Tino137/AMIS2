@@ -51,3 +51,36 @@ This dashboard records evidence, not aspirations. A gate is PASS only when its a
 ## Next work order
 
 Complete the evidence inventory and remediation in dependency order: Gate 1, then Gate 2, Gate 3, Gate 4, Gate 5, and finally Gate 6 review. If an external dependency blocks verification, complete all independent work and record the exact blocker. Do not mark the gate PASS until the evidence exists.
+
+
+## Gate 1 remediation record — active branch
+
+The following remediation has been implemented on `engineering/risk-execution-combined`:
+
+- Timeframe-aware latest-bar freshness checks now prevent stale observations from generating actionable discovery candidates. Historical bars remain ingestible for research. SQLite timestamps are explicitly interpreted as UTC on read because SQLite drops timezone metadata after the input boundary has normalized timestamps to UTC.
+- Market observations now have database-level checks for positive prices, OHLC ordering, non-negative volume, quality-score bounds, futures contract metadata, and allowed adjustment semantics.
+- The pre-existing market observation creation timestamp was renamed to the explicit `ingested_at` field, preserving existing timestamps rather than creating a redundant second clock.
+- Equity/ETF observations carry `price_adjustment` provenance. Discovery fails closed unless the full feature window is explicitly split-adjusted or total-return-adjusted; unknown or raw adjustment semantics remain ingestible but cannot generate equity/ETF candidates.
+- CSV, JSON REST, and provider-bar ingestion preserve adjustment metadata. Candidate evidence records the adjustment method.
+- A deterministic additive futures back-adjustment engine and authenticated API endpoint were added. It isolates source and timeframe, requires contract symbols to match the requested root, checks venue/currency/multiplier consistency, and rejects rolls without same-timestamp overlap.
+
+### New tests
+
+- Latest stale 5-minute data cannot create a candidate even when the preceding history is fresh.
+- Equity/ETF discovery rejects unknown corporate-action adjustment semantics.
+- SQLite feature responses preserve UTC timestamp meaning.
+- Database-level OHLC constraints reject invalid records that bypass Pydantic.
+- Ingestion timestamps are populated.
+- Futures roll adjustment is continuous at the roll point; missing overlap and malformed/duplicate bars fail closed.
+- Futures splicing is exercised through the authenticated API.
+- Alembic migration head now includes `0005_price_adjustment_provenance`.
+
+### Gate 1 evidence still missing
+
+- No actual historical market dataset is present in the repository tree. Therefore historical coverage, missing-bar rates, source cross-checks, and real-world data quality cannot yet be measured.
+- No provider credentials or confirmed data entitlements are configured in the repository. Provider adapter code does not prove licensed data access.
+- No corporate-action event dataset is available to independently verify split/dividend adjustment factors.
+- No exchange-specific futures roll calendar or actual contract overlap history has been audited. The current splicer is a deterministic, configurable calendar rule and must be validated against the selected market's contract specifications and source history.
+- CI is not a substitute for a historical data audit or a persistent production database audit.
+
+**Certification decision remains NOT CERTIFIED.** Gate 1 is under active remediation. Do not advance to Gate 2 until actual historical data and source provenance are available, the relevant audit is run, and the final CI run for the current branch head passes.
