@@ -14,13 +14,11 @@ depends_on = None
 
 def upgrade() -> None:
     with op.batch_alter_table("market_observations") as batch:
-        batch.add_column(
-            sa.Column(
-                "ingested_at",
-                sa.DateTime(timezone=True),
-                nullable=False,
-                server_default=sa.func.now(),
-            )
+        batch.alter_column(
+            "created_at",
+            new_column_name="ingested_at",
+            existing_type=sa.DateTime(timezone=True),
+            existing_nullable=False,
         )
         batch.create_check_constraint(
             "ck_observation_positive_prices",
@@ -53,4 +51,9 @@ def downgrade() -> None:
         batch.drop_constraint("ck_observation_low_consistency", type_="check")
         batch.drop_constraint("ck_observation_high_consistency", type_="check")
         batch.drop_constraint("ck_observation_positive_prices", type_="check")
-        batch.drop_column("ingested_at")
+        batch.alter_column(
+            "ingested_at",
+            new_column_name="created_at",
+            existing_type=sa.DateTime(timezone=True),
+            existing_nullable=False,
+        )
