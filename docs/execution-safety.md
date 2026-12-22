@@ -27,3 +27,12 @@ Use encrypted PostgreSQL custom-format dumps, offsite retention, and restore int
 ## Release gates
 
 Live trading is prohibited until a production broker adapter exists; broker order/position/cash reconciliation is proven; all application entry paths are governor-gated; secret scanning is enforced; alert delivery is tested end-to-end; clean restore and rollback drills pass; and separate explicit approval authorizes any live mode.
+
+
+## Pre-trade economics and feed-health requirements
+
+An order intent must include a complete trade-economics record: win/loss probabilities, gross win/loss, spread, commission, slippage, funding, borrow and market-impact estimates. The execution governor independently computes net expected value and rejects missing, malformed or non-positive economics.
+
+The portfolio snapshot must include a healthy market-data heartbeat and sequence status. Missing, stale, future-dated or unhealthy feed state blocks authorization. Daily-bar timestamps are not substitutes for a live provider heartbeat; the state provider must report receipt/heartbeat time separately.
+
+The governor also requires an authoritative, fresh portfolio version. A caller cannot provide a trusted portfolio version through the public order API. Any changed portfolio state invalidates the earlier approval.
