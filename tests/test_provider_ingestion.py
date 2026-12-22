@@ -9,6 +9,7 @@ def test_provider_bar_maps_to_validated_observation(monkeypatch) -> None:
     bar = MarketBar(
         "twelvedata", "EUR/USD", "1day", datetime(2026, 12, 21, tzinfo=timezone.utc),
         Decimal("1.1"), Decimal("1.2"), Decimal("1.0"), Decimal("1.15"), Decimal("12"),
+        price_adjustment="not_applicable",
     )
     captured = {}
 
@@ -25,4 +26,5 @@ def test_provider_bar_maps_to_validated_observation(monkeypatch) -> None:
     assert observation.source == "twelvedata"
     assert observation.asset_class == "forex"
     assert observation.volume_type == "tick"
+    assert observation.price_adjustment == "not_applicable"
     assert observation.observed_at.tzinfo == timezone.utc
