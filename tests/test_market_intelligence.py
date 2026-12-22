@@ -343,3 +343,48 @@ def test_non_future_contract_metadata_is_rejected() -> None:
             close="10",
             volume="100",
         )
+
+
+def test_database_rejects_invalid_ohlc_even_when_schema_is_bypassed() -> None:
+    import pytest
+    from sqlalchemy.exc import IntegrityError
+
+    with TestClient(app):
+        pass
+    invalid = MarketObservation(
+        source="direct-db-test",
+        asset_class="equity",
+        venue="TEST",
+        symbol="INVALID-OHLC",
+        timeframe="1d",
+        quote_currency="USD",
+        volume_type="shares",
+        observed_at=datetime.now(timezone.utc),
+        open=Decimal("10"),
+        high=Decimal("9"),
+        low=Decimal("8"),
+        close=Decimal("10"),
+        volume=Decimal("1"),
+        quality_score=Decimal("1"),
+        quality_flags=[],
+    )
+    with SessionLocal() as session:
+        session.add(invalid)
+        with pytest.raises(IntegrityError):
+            session.commit()
+        session.rollback()
+
+
+def test_actionable_freshness_uses_timeframe_and_rejects_future_bars() -> None:
+    from amis.market_quality import observation_is_fresh
+
+    now = datetime.now(timezone.utc)
+    assert observation_is_fresh(
+        observed_at=now - timedelta(minutes=10), timeframe="5m", now=now
+    )
+    assert not observation_is_fresh(
+        observed_at=now - timedelta(minutes=20), timeframe="5m", now=now
+    )
+    assert not observation_is_fresh(
+        observed_at=now + timedelta(seconds=1), timeframe="5m", now=now
+    )
