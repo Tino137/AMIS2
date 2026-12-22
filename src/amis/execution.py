@@ -30,6 +30,20 @@ class OrderStatus(StrEnum):
 
 
 @dataclass(frozen=True)
+class TradeEconomics:
+    probability_win: Decimal
+    gross_win: Decimal
+    probability_loss: Decimal
+    gross_loss: Decimal
+    spread: Decimal = Decimal("0")
+    commission: Decimal = Decimal("0")
+    slippage: Decimal = Decimal("0")
+    funding: Decimal = Decimal("0")
+    borrow: Decimal = Decimal("0")
+    market_impact: Decimal = Decimal("0")
+
+
+@dataclass(frozen=True)
 class OrderIntent:
     strategy_id: str
     instrument_id: str
