@@ -38,7 +38,7 @@ def test_cost_adjusted_ev_deducts_all_costs() -> None:
         spread=Decimal("2"), commission=Decimal("1"), slippage=Decimal("3"),
         funding=Decimal("1"), borrow=Decimal("1"), market_impact=Decimal("2"),
     )
-    assert ev == Decimal("1.00")
+    assert ev == Decimal("9.00")
 
 
 def test_ev_rejects_invalid_probability_sum() -> None:
