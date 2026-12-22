@@ -12,7 +12,6 @@ from sqlalchemy.orm import Session
 from .features import calculate_features
 from .market_models import DiscoveryCandidate, MarketObservation
 from .market_quality import observation_is_fresh
-from .market_schemas import ObservationInput
 from .strategy_rules import build_momentum_trade_plan
 
 
@@ -45,24 +44,9 @@ def discover_candidates(
         return []
     rows.reverse()
     latest = rows[-1]
-    freshness_probe = ObservationInput(
-        source=latest.source,
-        asset_class=latest.asset_class,
-        venue=latest.venue,
-        symbol=latest.symbol,
-        timeframe=latest.timeframe,
-        quote_currency=latest.quote_currency,
-        volume_type=latest.volume_type,
-        expiry_date=latest.expiry_date,
-        contract_multiplier=latest.contract_multiplier,
-        observed_at=latest.observed_at,
-        open=latest.open,
-        high=latest.high,
-        low=latest.low,
-        close=latest.close,
-        volume=latest.volume,
-    )
-    if not observation_is_fresh(freshness_probe, now=now):
+    if not observation_is_fresh(
+        observed_at=latest.observed_at, timeframe=latest.timeframe, now=now
+    ):
         return []
     features = calculate_features(rows)
     quality = Decimal(str(features["data_quality_score"]))
