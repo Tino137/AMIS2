@@ -85,6 +85,9 @@ class CsvMarketDataProvider:
                             timeframe=timeframe,
                             quote_currency=quote_currency,
                             volume_type=volume_type,
+                            price_adjustment=cast(
+                                PriceAdjustment, (row.get("price_adjustment") or "unknown").strip().lower()
+                            ),
                             expiry_date=date.fromisoformat(expiry_raw) if expiry_raw else None,
                             contract_multiplier=Decimal(multiplier_raw) if multiplier_raw else None,
                             observed_at=datetime.fromisoformat(
