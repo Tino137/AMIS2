@@ -56,7 +56,9 @@ class PortfolioGovernorService:
         now = datetime.now(timezone.utc)
         if not state.version or state.version != portfolio_version:
             raise GovernorRejected("portfolio version mismatch")
-        if state.observed_at.tzinfo is None or now - state.observed_at > timedelta(
+        if state.observed_at.tzinfo is None or state.observed_at.utcoffset() is None:
+            raise GovernorRejected("portfolio timestamp must be timezone-aware")
+        if state.observed_at > now or now - state.observed_at > timedelta(
             seconds=self._policy.max_state_age_seconds
         ):
             raise GovernorRejected("portfolio state is stale")
