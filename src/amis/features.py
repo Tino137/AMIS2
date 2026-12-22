@@ -125,6 +125,7 @@ def calculate_features(rows: Sequence[MarketObservation]) -> dict[str, object]:
         ordered[0].timeframe,
         ordered[0].quote_currency,
         ordered[0].volume_type,
+        ordered[0].price_adjustment,
     )
     if any(
         (
@@ -134,6 +135,7 @@ def calculate_features(rows: Sequence[MarketObservation]) -> dict[str, object]:
             row.timeframe,
             row.quote_currency,
             row.volume_type,
+            row.price_adjustment,
         )
         != identity
         for row in ordered
@@ -197,6 +199,7 @@ def calculate_features(rows: Sequence[MarketObservation]) -> dict[str, object]:
         "timeframe": ordered[-1].timeframe,
         "quote_currency": ordered[-1].quote_currency,
         "volume_type": ordered[-1].volume_type,
+        "price_adjustment": ordered[-1].price_adjustment,
         "count": len(ordered),
         "last_observed_at": ordered[-1].observed_at,
         "last_close": closes[-1],
