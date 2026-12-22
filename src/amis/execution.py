@@ -57,6 +57,7 @@ class OrderIntent:
     notional_amount: Decimal = Decimal("0")
     factor_exposures: tuple[tuple[str, Decimal], ...] = ()
     correlation_clusters: tuple[tuple[str, Decimal], ...] = ()
+    economics: TradeEconomics | None = None
 
     def __post_init__(self) -> None:
         if not self.strategy_id or not self.instrument_id or not self.idempotency_key:
@@ -136,6 +137,10 @@ def intent_digest(intent: OrderIntent) -> str:
         "notional_amount": str(intent.notional_amount),
         "factor_exposures": [(key, str(value)) for key, value in intent.factor_exposures],
         "correlation_clusters": [(key, str(value)) for key, value in intent.correlation_clusters],
+        "economics": (
+            {name: str(value) for name, value in asdict(intent.economics).items()}
+            if intent.economics is not None else None
+        ),
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
