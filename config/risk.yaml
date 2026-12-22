@@ -1,8 +1,8 @@
 risk:
-  # Conservative research/paper-stage ceilings. Live execution remains disabled.
-  max_single_opportunity_risk_fraction: 0.005
-  max_portfolio_risk_fraction: 0.02
-  max_drawdown_fraction: 0.08
+  # Conservative paper-stage limits. Live execution is disabled.
+  max_single_opportunity_risk_fraction: 0.0025
+  max_portfolio_risk_fraction: 0.01
+  max_drawdown_fraction: 0.05
   min_data_quality_score: 0.98
   min_opportunity_score: 0.70
   min_confidence_score: 0.75
