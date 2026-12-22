@@ -84,6 +84,7 @@ def discover_candidates(
             None if features["volume_change"] is None else str(features["volume_change"])
         ),
         "volume_type": features["volume_type"],
+        "price_adjustment": features["price_adjustment"],
         "trend": features["trend"],
         "regime": features["regime"],
         "atr_14": str(features["atr_14"]),
