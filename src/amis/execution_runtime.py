@@ -3,21 +3,21 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from .execution import (
-    AccountSnapshot, ExecutionGateway, ExecutionRejected, PaperBroker,
-    GovernorApproval, OrderIntent,
+from .execution import AccountSnapshot, ExecutionGateway, PaperBroker
+from .portfolio_governor import (
+    GovernorPolicy, PortfolioGovernorService, PortfolioState, PortfolioStateProvider,
 )
 
 
-class UnconfiguredGovernor:
-    """Safe default until a production portfolio-state source is wired and verified."""
+class UnavailablePortfolioStateProvider:
+    """No fabricated account state: execution remains blocked until real paper state is wired."""
 
-    def authorize(self, intent: OrderIntent, portfolio_version: str) -> GovernorApproval:
-        raise ExecutionRejected("portfolio governor is not configured; all orders are blocked")
+    def snapshot(self) -> PortfolioState:
+        raise RuntimeError("portfolio state source is not configured")
 
 
 def build_default_execution_gateway() -> ExecutionGateway:
-    paper = PaperBroker(AccountSnapshot(
+    broker = PaperBroker(AccountSnapshot(
         account_id="amis-paper-unconfigured",
         currency="USD",
         cash=Decimal("0"),
@@ -25,4 +25,8 @@ def build_default_execution_gateway() -> ExecutionGateway:
         positions=tuple(),
         observed_at=datetime.now(timezone.utc),
     ))
-    return ExecutionGateway(UnconfiguredGovernor(), paper)
+    governor = PortfolioGovernorService(
+        UnavailablePortfolioStateProvider(),
+        GovernorPolicy(),
+    )
+    return ExecutionGateway(governor, broker)
