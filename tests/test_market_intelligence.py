@@ -27,6 +27,7 @@ def bars(symbol: str = "TEST-USD", count: int = 8) -> list[dict[str, object]]:
                 "timeframe": "5m",
                 "quote_currency": "USD",
                 "volume_type": "shares",
+                "price_adjustment": "split_adjusted",
                 "observed_at": (now - timedelta(minutes=(count - index) * 5)).isoformat(),
                 "open": str(price),
                 "high": str(price + Decimal("1")),
