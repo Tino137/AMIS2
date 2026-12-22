@@ -72,5 +72,16 @@ jobs:
       - name: Apply PostgreSQL migrations
         run: alembic upgrade head
 
+      - name: PostgreSQL backup and restore drill (ephemeral CI database)
+        env:
+          PGPASSWORD: amis
+        run: |
+          pg_dump --host localhost --username amis --dbname amis_test --format custom --file /tmp/amis-ci.dump
+          createdb --host localhost --username amis amis_restore
+          pg_restore --host localhost --username amis --dbname amis_restore --exit-on-error /tmp/amis-ci.dump
+          psql --host localhost --username amis --dbname amis_restore --set ON_ERROR_STOP=1 -c "SELECT version_num FROM alembic_version"
+          dropdb --host localhost --username amis amis_restore
+          rm -f /tmp/amis-ci.dump
+
       - name: Run complete automated test suite including PostgreSQL integration
         run: pytest -q --disable-warnings --maxfail=1
