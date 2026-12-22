@@ -3,7 +3,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
-from typing import Literal
 
 
 @dataclass(frozen=True)
@@ -65,7 +64,7 @@ def build_additively_back_adjusted_series(
     for bar in bars:
         if bar.observed_at.tzinfo is None or bar.observed_at.utcoffset() is None:
             raise ValueError("futures bar timestamps must be timezone-aware")
-        if not bar.contract_symbol or bar.expiry_date <= bar.observed_at.date():
+        if not bar.contract_symbol or bar.expiry_date < bar.observed_at.date():
             raise ValueError("invalid contract identity or expired-contract observation")
         if any(value <= 0 for value in (bar.open, bar.high, bar.low, bar.close)):
             raise ValueError("futures prices must be positive")
