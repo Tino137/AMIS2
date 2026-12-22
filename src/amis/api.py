@@ -24,6 +24,8 @@ from .market_service import ingest_observations
 from .features import calculate_features
 from .discovery import discover_candidates
 from .settings import get_settings, load_risk_config
+from .execution_runtime import build_default_execution_gateway
+from .execution_api import router as execution_router
 
 logger = logging.getLogger(__name__)
 
@@ -41,10 +43,13 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         settings.rate_limit_requests, settings.rate_limit_window_seconds
     )
     application.state.opportunity_service = OpportunityService(load_risk_config())
+    # Fail-closed paper gateway: no order can pass until a real governor is configured.
+    application.state.execution_gateway = build_default_execution_gateway()
     yield
 
 
 app = FastAPI(title="AMIS Market & Intelligence API", version="0.2.0", lifespan=lifespan)
+app.include_router(execution_router, dependencies=[Depends(require_api_key), Depends(rate_limit)])
 
 
 @app.get("/health", tags=["system"])
