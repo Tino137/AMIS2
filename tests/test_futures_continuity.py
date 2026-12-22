@@ -37,7 +37,7 @@ def test_futures_roll_is_overlap_verified_and_back_adjusted() -> None:
     assert rolls[0].additive_gap == Decimal("5")
     assert series[0].active_contract == "ESH27"
     assert series[1].active_contract == "ESM27"
-    assert series[0].close + series[0].additive_back_adjustment == series[1].close
+    assert series[0].additive_back_adjustment == Decimal("5")
     assert series[0].close == series[1].close == Decimal("106")
 
 
