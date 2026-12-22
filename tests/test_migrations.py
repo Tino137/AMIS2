@@ -22,7 +22,7 @@ def test_migration_head_is_defined() -> None:
         check=False,
     )
     assert result.returncode == 0
-    assert "0004_market_data_integrity" in result.stdout
+    assert "0005_price_adjustment_provenance" in result.stdout
 
 
 def test_migration_upgrade_and_current() -> None:
