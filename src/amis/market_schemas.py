@@ -60,6 +60,14 @@ class ObservationInput(BaseModel):
             raise ValueError("futures volume_type must be contracts or none")
         if self.asset_class == "crypto" and self.volume_type not in {"base", "quote", "none"}:
             raise ValueError("crypto volume_type must be base, quote or none")
+        if self.asset_class == "index" and self.volume_type != "none":
+            raise ValueError("index volume_type must be none")
+        if self.asset_class == "commodity" and self.volume_type not in {"units", "contracts", "none"}:
+            raise ValueError("commodity volume_type must be units, contracts or none")
+        if self.asset_class != "future" and (
+            self.expiry_date is not None or self.contract_multiplier is not None
+        ):
+            raise ValueError("expiry_date and contract_multiplier are only valid for futures")
         if self.volume_type == "none" and self.volume != 0:
             raise ValueError("volume must be zero when volume_type is none")
         if self.asset_class != "index" and self.quote_currency is None:
