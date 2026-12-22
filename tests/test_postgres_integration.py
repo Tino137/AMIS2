@@ -36,7 +36,7 @@ def test_postgres_schema_ingestion_idempotency_and_discovery() -> None:
         table_names = set(inspect(engine).get_table_names())
         assert {"alembic_version", "market_observations", "discovery_candidates"} <= table_names
         observation_columns = {item["name"] for item in inspect(engine).get_columns("market_observations")}
-        assert {"asset_class", "venue", "timeframe", "quote_currency", "volume_type", "expiry_date", "contract_multiplier"} <= observation_columns
+        assert {"asset_class", "venue", "timeframe", "quote_currency", "volume_type", "expiry_date", "contract_multiplier", "price_adjustment", "ingested_at"} <= observation_columns
         candidate_columns = {item["name"] for item in inspect(engine).get_columns("discovery_candidates")}
         assert {"asset_class", "venue", "timeframe"} <= candidate_columns
 
