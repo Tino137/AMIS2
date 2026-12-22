@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from amis.db_base import Base
 from amis.data_audit import audit_market_data
-from amis.market_models import MarketObservation
+from amis.market_models import CorporateAction, MarketObservation
 
 
 def observation(
@@ -39,6 +39,29 @@ def test_market_data_audit_reports_provenance_overlaps_and_stale_series() -> Non
     now = datetime.now(timezone.utc)
     with Session(engine) as session:
         session.add_all([
+            CorporateAction(
+                fingerprint="split-event-abc",
+                source="twelvedata",
+                asset_class="equity",
+                venue="NASDAQ",
+                symbol="ABC",
+                action_type="split",
+                effective_date=now.date(),
+                ratio=Decimal("0.25"),
+                from_factor=Decimal("4"),
+                to_factor=Decimal("1"),
+            ),
+            CorporateAction(
+                fingerprint="dividend-event-abc",
+                source="twelvedata",
+                asset_class="equity",
+                venue="NASDAQ",
+                symbol="ABC",
+                action_type="dividend",
+                effective_date=now.date(),
+                amount=Decimal("0.22"),
+                currency="USD",
+            ),
             observation(
                 source="source-a",
                 symbol="ABC",
@@ -64,6 +87,9 @@ def test_market_data_audit_reports_provenance_overlaps_and_stale_series() -> Non
     assert report["record_count"] == 3
     assert report["instrument_series_count"] == 3
     assert report["source_counts"] == {"source-a": 2, "source-b": 1}
+    assert report["corporate_action_count"] == 2
+    assert report["corporate_action_counts"] == {"dividend": 1, "split": 1}
+    assert len(report["corporate_action_series"]) == 2
     checks = report["integrity_checks"]
     assert checks["invalid_ohlc_records"] == 0
     assert checks["negative_volume_records"] == 0
