@@ -102,7 +102,7 @@ class TwelveDataAdapter:
         if start_date is not None and end_date is not None and start_date > end_date:
             raise ValueError("start_date must not be after end_date")
 
-        adjustment = "splits" if interval in self._DAILY_INTERVALS else "none"
+        adjustment = (\n            "splits"\n            if asset_class in {"equity", "etf"} and interval in self._DAILY_INTERVALS\n            else "none"\n        )
         params: dict[str, str | int] = {
             "symbol": symbol,
             "interval": interval,
