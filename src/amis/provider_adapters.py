@@ -9,6 +9,8 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
 
+from .market_schemas import PriceAdjustment
+
 
 @dataclass(frozen=True)
 class MarketBar:
@@ -21,6 +23,7 @@ class MarketBar:
     low: Decimal
     close: Decimal
     volume: Decimal | None
+    price_adjustment: PriceAdjustment = "unknown"
 
 
 class ProviderError(RuntimeError):
