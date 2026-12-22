@@ -108,3 +108,13 @@ def test_governor_rejects_missing_economics():
     governor = PortfolioGovernorService(StateProvider(make_state()), GovernorPolicy())
     with pytest.raises(GovernorRejected, match="economics"):
         governor.authorize(make_intent(economics=None), "portfolio-v1")
+
+def test_governor_policy_loads_conservative_risk_yaml():
+    from amis.execution_runtime import load_governor_policy
+
+    policy = load_governor_policy()
+    assert policy.max_single_risk_fraction == Decimal("0.0025")
+    assert policy.max_portfolio_risk_fraction == Decimal("0.01")
+    assert policy.max_single_allocation_fraction == Decimal("0.10")
+    assert policy.max_factor_exposure_fraction == Decimal("0.20")
+    assert policy.max_pairwise_correlation == Decimal("0.75")
