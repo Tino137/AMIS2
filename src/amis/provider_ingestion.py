@@ -37,6 +37,7 @@ def ingest_provider_bars(
             timeframe=timeframe,
             quote_currency=quote_currency,
             volume_type=volume_type,
+            price_adjustment=bar.price_adjustment,
             observed_at=bar.timestamp,
             open=bar.open,
             high=bar.high,
