@@ -87,7 +87,7 @@ Verify `curl http://127.0.0.1:8000/health`. Authenticated endpoints require `X-A
 - `POST /v1/discovery/{symbol}?asset_class=...&venue=...&timeframe=...` — evaluate the available history. Stale latest bars and equity/ETF data with unknown or raw adjustment semantics do not generate candidates.
 - `GET /v1/discovery?limit=50&offset=0` — list persisted discovery candidates.
 
-The code includes CSV and HTTPS JSON ingestion, Twelve Data and FMP historical adapter implementations. Their availability, account entitlements, licensing, coverage and adjustment semantics must be confirmed with the respective providers before importing data. Provider adapter presence is not evidence of provider connectivity.
+The code includes CSV and HTTPS JSON ingestion, a bounded Twelve Data historical importer, and an FMP adapter. Twelve Data daily equity/ETF bars are explicitly marked split-adjusted; intraday bars remain raw, and FX is marked not applicable. The FMP adapter retains unknown adjustment semantics until independently verified. Provider access, historical depth, licensing, data retention, symbol coverage and exchange entitlements must be confirmed before importing data. See `docs/data-acquisition.md` for the credential-safe import and Gate 1 evidence procedure. Provider adapter presence is not evidence of provider connectivity.
 
 ## Verification and limitations
 
