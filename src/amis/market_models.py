@@ -94,6 +94,57 @@ class MarketObservation(Base):
     )
 
 
+class CorporateAction(Base):
+    __tablename__ = "corporate_actions"
+    __table_args__ = (
+        UniqueConstraint("fingerprint", name="uq_corporate_action_fingerprint"),
+        Index(
+            "ix_corporate_action_symbol_date",
+            "asset_class",
+            "venue",
+            "symbol",
+            "effective_date",
+        ),
+        CheckConstraint("asset_class IN ('equity','etf')", name="ck_corporate_action_asset_class"),
+        CheckConstraint("action_type IN ('split','dividend')", name="ck_corporate_action_type"),
+        CheckConstraint(
+            "(action_type = 'split' AND ratio IS NOT NULL AND ratio > 0 "
+            "AND from_factor IS NOT NULL AND from_factor > 0 "
+            "AND to_factor IS NOT NULL AND to_factor > 0 "
+            "AND amount IS NULL AND currency IS NULL) OR "
+            "(action_type = 'dividend' AND amount IS NOT NULL AND amount >= 0 "
+            "AND currency IS NOT NULL AND ratio IS NULL "
+            "AND from_factor IS NULL AND to_factor IS NULL)",
+            name="ck_corporate_action_semantics",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    source: Mapped[str] = mapped_column(String(120), nullable=False)
+    asset_class: Mapped[str] = mapped_column(String(20), nullable=False)
+    venue: Mapped[str] = mapped_column(String(80), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(80), nullable=False)
+    action_type: Mapped[str] = mapped_column(String(12), nullable=False)
+    effective_date: Mapped[date] = mapped_column(Date, nullable=False)
+    amount: Mapped[Decimal | None] = mapped_column(Numeric(24, 10), nullable=True)
+    currency: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    ratio: Mapped[Decimal | None] = mapped_column(Numeric(20, 10), nullable=True)
+    from_factor: Mapped[Decimal | None] = mapped_column(Numeric(20, 10), nullable=True)
+    to_factor: Mapped[Decimal | None] = mapped_column(Numeric(20, 10), nullable=True)
+    description: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    payment_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    record_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    declaration_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    payout_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    ingested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
+    )
+
+
 class DiscoveryCandidate(Base):
     __tablename__ = "discovery_candidates"
     __table_args__ = (
