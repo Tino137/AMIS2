@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytest
 
-from amis.execution import OrderIntent, OrderSide
+from amis.execution import OrderIntent, OrderSide, TradeEconomics
 from amis.risk_controls import Exposure
 from amis.portfolio_governor import (
     GovernorPolicy, GovernorRejected, PortfolioGovernorService, PortfolioState,
@@ -86,3 +86,25 @@ def test_governor_rejects_high_pairwise_correlation_cluster():
     governor = PortfolioGovernorService(StateProvider(state), GovernorPolicy())
     with pytest.raises(GovernorRejected, match="correlated cluster"):
         governor.authorize(intent, "portfolio-v1")
+
+def test_governor_rejects_negative_cost_adjusted_ev():
+    intent = make_intent(economics=TradeEconomics(
+        Decimal("0.4"), Decimal("5"), Decimal("0.6"), Decimal("10"),
+        spread=Decimal("1"), commission=Decimal("1"), slippage=Decimal("1"),
+    ))
+    governor = PortfolioGovernorService(StateProvider(make_state()), GovernorPolicy())
+    with pytest.raises(GovernorRejected, match="expected value"):
+        governor.authorize(intent, "portfolio-v1")
+
+
+def test_governor_rejects_stale_feed_heartbeat():
+    state = make_state(feed_last_received_at=datetime.now(timezone.utc) - timedelta(seconds=90))
+    governor = PortfolioGovernorService(StateProvider(state), GovernorPolicy())
+    with pytest.raises(GovernorRejected, match="stale"):
+        governor.authorize(make_intent(), "portfolio-v1")
+
+
+def test_governor_rejects_missing_economics():
+    governor = PortfolioGovernorService(StateProvider(make_state()), GovernorPolicy())
+    with pytest.raises(GovernorRejected, match="economics"):
+        governor.authorize(make_intent(economics=None), "portfolio-v1")
