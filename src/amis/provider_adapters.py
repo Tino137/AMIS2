@@ -29,6 +29,24 @@ class MarketBar:
     price_adjustment: PriceAdjustment = "unknown"
 
 
+@dataclass(frozen=True)
+class CorporateActionEvent:
+    provider: str
+    symbol: str
+    action_type: Literal["split", "dividend"]
+    effective_date: date
+    amount: Decimal | None = None
+    currency: str | None = None
+    ratio: Decimal | None = None
+    from_factor: Decimal | None = None
+    to_factor: Decimal | None = None
+    description: str | None = None
+    payment_date: date | None = None
+    record_date: date | None = None
+    declaration_date: date | None = None
+    payout_type: str | None = None
+
+
 class ProviderError(RuntimeError):
     pass
 
@@ -174,6 +192,87 @@ class TwelveDataAdapter:
             except (KeyError, ValueError) as exc:
                 raise ProviderError("Twelve Data returned malformed OHLCV data") from exc
         return sorted(bars, key=lambda item: item.timestamp)
+
+    def fetch_splits(self, symbol: str) -> list[CorporateActionEvent]:
+        query = urllib.parse.urlencode({
+            "symbol": symbol,
+            "range": "full",
+            "apikey": self._api_key,
+            "format": "JSON",
+        })
+        payload = self._client.get(f"https://api.twelvedata.com/splits?{query}")
+        if not isinstance(payload, dict) or not isinstance(payload.get("splits"), list):
+            raise ProviderError("Twelve Data splits response is malformed")
+        events: list[CorporateActionEvent] = []
+        for row in payload["splits"]:
+            if not isinstance(row, dict):
+                raise ProviderError("Twelve Data returned malformed split event")
+            try:
+                ratio = _decimal(row["ratio"], "split ratio")
+                from_factor = _decimal(row["from_factor"], "split from_factor")
+                to_factor = _decimal(row["to_factor"], "split to_factor")
+                if min(ratio, from_factor, to_factor) <= 0:
+                    raise ProviderError("Twelve Data returned non-positive split factors")
+                events.append(
+                    CorporateActionEvent(
+                        provider=self.name,
+                        symbol=symbol,
+                        action_type="split",
+                        effective_date=date.fromisoformat(str(row["date"])),
+                        ratio=ratio,
+                        from_factor=from_factor,
+                        to_factor=to_factor,
+                        description=str(row["description"]) if row.get("description") else None,
+                    )
+                )
+            except (KeyError, ValueError) as exc:
+                raise ProviderError("Twelve Data returned malformed split event") from exc
+        return sorted(events, key=lambda item: item.effective_date)
+
+    def fetch_dividends(self, symbol: str) -> list[CorporateActionEvent]:
+        query = urllib.parse.urlencode({
+            "symbol": symbol,
+            "range": "full",
+            "adjust": "false",
+            "apikey": self._api_key,
+            "format": "JSON",
+        })
+        payload = self._client.get(f"https://api.twelvedata.com/dividends?{query}")
+        if not isinstance(payload, dict) or not isinstance(payload.get("dividends"), list):
+            raise ProviderError("Twelve Data dividends response is malformed")
+        meta = payload.get("meta")
+        currency = meta.get("currency") if isinstance(meta, dict) else None
+        if not isinstance(currency, str) or not currency:
+            raise ProviderError("Twelve Data dividend response omitted currency metadata")
+        events: list[CorporateActionEvent] = []
+        for row in payload["dividends"]:
+            if not isinstance(row, dict):
+                raise ProviderError("Twelve Data returned malformed dividend event")
+            try:
+                amount = _decimal(row["amount"], "dividend amount")
+                if amount < 0:
+                    raise ProviderError("Twelve Data returned a negative dividend amount")
+                def optional_date(field: str) -> date | None:
+                    value = row.get(field)
+                    return date.fromisoformat(str(value)) if value else None
+
+                events.append(
+                    CorporateActionEvent(
+                        provider=self.name,
+                        symbol=symbol,
+                        action_type="dividend",
+                        effective_date=date.fromisoformat(str(row["ex_date"])),
+                        amount=amount,
+                        currency=currency,
+                        payment_date=optional_date("payment_date"),
+                        record_date=optional_date("record_date"),
+                        declaration_date=optional_date("declaration_date"),
+                        payout_type=str(row["type"]) if row.get("type") else None,
+                    )
+                )
+            except (KeyError, ValueError) as exc:
+                raise ProviderError("Twelve Data returned malformed dividend event") from exc
+        return sorted(events, key=lambda item: item.effective_date)
 
 
 class FmpHistoricalAdapter:
