@@ -93,4 +93,4 @@ class OpportunityService:
         )
         if not risk.allowed:
             return "NO_ACTION", risk.reasons
-        return "CANDIDATE", ["opportunity passed Phase 1 screening gates"]
+        return "NO_ACTION", [\n            "legacy opportunity screening is not portfolio authorization",\n            "no authoritative account equity, open positions, factor exposures, or broker state is attached",\n            "execution authorization is fail-closed until the portfolio governor and broker reconciliation are integrated",\n        ]
